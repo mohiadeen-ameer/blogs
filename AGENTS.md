@@ -109,6 +109,25 @@ Instructions for AI agents and anyone else adding posts or pages to **Tech Blogs
 - **No AI attribution** in commit messages or PRs: no "Co-Authored-By: Claude" or similar.
 - Short, plain commit messages that say what changed.
 - Push to `main`. GitHub Pages deploys in about a minute, and the site caches for about 10 minutes (Cmd+Shift+R to refresh).
+
+## Absolute site-wide design invariants (all pages)
+
+The following are protected design-system elements, not page-level styling details:
+
+- Header/topbar, logo/brand, brand typography, navigation, active-link treatment, theme toggle, and header height/alignment.
+- Footer, footer content, typography, height, alignment, and spacing.
+- Horizontal page gutters, shared content width, centering, and shared container rules (including `.wrap`).
+
+**Default permission is NO CHANGE.** An instruction to edit, redesign, clean up, modernize, or improve one page does not grant permission to change any protected element. A request to remove or edit content must be interpreted narrowly and must not alter the header, footer, or page grid.
+
+This prohibition includes indirect changes: do not alter shared CSS variables, reset rules, global element selectors, shared component selectors, HTML wrappers, font imports, stylesheet versions, or shared assets if doing so can affect a protected element on any page. Do not "normalize" pages by changing shared chrome or gutters.
+
+Before editing, record the protected elements' current source files and relevant selectors. After editing, inspect the complete diff and confirm that protected markup, CSS, assets, and layout values are unchanged. If a requested change cannot be completed without touching a protected element, stop and ask for explicit authorization naming that element.
+
+A change to a protected element is allowed only when the user explicitly requests that specific change. Even then, make the smallest scoped change and check every page that shares the component.
+
+Never claim the layout is preserved or visually verified based only on source inspection. When browser tooling is available, compare affected pages at the same desktop and mobile viewport sizes. If it is unavailable, disclose that limitation.
+
 ## Protected layout and visual-change contract
 
 These rules override any general styling preference above.
