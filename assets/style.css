@@ -561,3 +561,22 @@ a.tag:hover { border-color: var(--accent); color: var(--accent); text-decoration
  .recent-row strong { font-size: 11px; }
  .contact-panel { align-items: flex-start; flex-direction: column; margin-top: 36px; padding: 23px; }
 }
+
+
+/* Shared site chrome and About portrait corrections */
+.topbar .brand,
+.topbar .nav a { font-family: var(--sans); }
+.about-page .topbar { background: color-mix(in srgb, var(--bg) 78%, transparent); }
+.about-page .brand { font-family: var(--sans); }
+.about-page .nav a { font-weight: 400; }
+.about-page .hero-avatar {
+  width: clamp(150px, 17vw, 190px);
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  object-position: center 28%;
+  border-radius: 22px;
+}
+@media (max-width: 640px) {
+  .about-page .hero-avatar { width: 104px; border-radius: 16px; }
+}
