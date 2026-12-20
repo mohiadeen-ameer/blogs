@@ -12,3 +12,10 @@ Read and follow the repository root AGENTS.md before editing.
 - Do not invent career claims, metrics, dates, or outcomes.
 - Use neutral, professional commit messages. Never include AI/tool attribution or AI-related trailers.
 - Verify affected pages at desktop and mobile sizes when browser tooling is available; never claim visual verification unless it was performed.
+
+- **Immutable by default on every page:** shared header/topbar, logo/brand and typography, navigation, active state, theme toggle, footer, and left/right page gutters/shared content width/centering/`.wrap`.
+- A content edit, page redesign, cleanup, or visual refresh does not authorize changing any protected element. Do not alter these directly or indirectly through global CSS, variables, fonts, wrappers, assets, or stylesheet references.
+- Before committing, inspect the full diff and verify protected markup, styles, assets, and layout values are unchanged. If a requested task requires changing a protected element, stop and ask the user to explicitly authorize that exact element.
+- A direct request to change one named protected element authorizes only the smallest change to that element; check all pages that share it.
+- Preserve the current employer, job title, and current-role timeline entry unless explicitly asked to remove them. Removing a product/platform label means removing only that label.
+- Never claim visual verification unless a browser render was actually inspected. Compare affected pages at matching desktop and mobile sizes when browser tooling is available.
