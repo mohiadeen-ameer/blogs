@@ -109,3 +109,37 @@ Instructions for AI agents and anyone else adding posts or pages to **Tech Blogs
 - **No AI attribution** in commit messages or PRs: no "Co-Authored-By: Claude" or similar.
 - Short, plain commit messages that say what changed.
 - Push to `main`. GitHub Pages deploys in about a minute, and the site caches for about 10 minutes (Cmd+Shift+R to refresh).
+## Protected layout and visual-change contract
+
+These rules override any general styling preference above.
+
+### Shared site chrome is protected
+
+- **Do not change the header, navigation, brand/logo, theme toggle, footer, or their typography, dimensions, colors, positioning, or behavior** unless the user explicitly requests that exact change.
+- **Do not change the left/right page gutters, horizontal container width, or shared .wrap rules on any page** unless the user explicitly requests it.
+- Treat the shared header and footer as site-wide components. A page-specific redesign must not alter them indirectly through broad selectors such as .topbar, .brand, .nav, .site-footer, .wrap, body, or :root.
+- Do not append speculative CSS overrides to the end of assets/style.css. Edit the original, page-scoped rule where possible. Avoid duplicate/conflicting declarations.
+- If a requested change appears to require modifying a protected area, stop and ask before changing it.
+
+### Preserve career facts and page content
+
+- Never remove or rewrite the author's current employer, current job title, or current-role timeline entry unless the user explicitly asks to remove that information.
+- When asked to remove a product, project, or platform label, remove only that label. Do not remove the employer or role.
+- Do not invent responsibilities, product ownership, metrics, outcomes, dates, or claims. Keep OME and OMRS references distinct and factually scoped.
+- For a request to remove a section, remove only the named section; preserve adjacent sections and career information.
+
+### Safe UI improvement workflow
+
+1. Read the current page markup and relevant CSS before editing.
+2. Identify protected shared styles and do not touch them.
+3. Keep page-specific changes scoped under the page class (for example, .about-page) and preferably under the relevant component.
+4. Preserve desktop and mobile behavior, dark/light themes, keyboard focus, and accessible link labels.
+5. Do not change horizontal spacing or the shared page grid as part of a visual refresh.
+6. Before committing, inspect the diff and verify that protected selectors and unrelated page files are unchanged.
+7. Render and inspect the affected page at desktop and mobile widths when browser tooling is available. If visual verification is not possible, state that clearly; do not claim it was visually tested.
+
+### Commit-message policy
+
+- Use short, factual, professional commit messages describing the repository change (for example, Refine About page publication layout).
+- **Never mention AI, an AI agent, ChatGPT, Codex, Copilot, Claude, automated generation, or AI assistance in commit messages or commit trailers.**
+- Do not add AI co-author or attribution trailers. Keep commit messages free of tool/vendor references.
