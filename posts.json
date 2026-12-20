@@ -1,5 +1,14 @@
 [
   {
+    "slug": "connection-pool-sizing",
+    "title": "Pool Sizing: Little's Law, @Transactional, and the Traps That Drain Your Database",
+    "date": "2026-12-20",
+    "description": "Most maxPoolSize values are a guess, and the guess is usually wrong. How to size a HikariCP pool with Little's Law, then correct it for the @Transactional trap, Kubernetes autoscaling, read replicas and cloud connection limits.",
+    "tags": ["java", "hikaricp", "database", "spring", "kubernetes", "performance"],
+    "readTime": "13 min",
+    "difficulty": "advanced"
+  },
+  {
     "slug": "playwright-container",
     "title": "Playwright in Docker: What to Use It For and How",
     "date": "2026-11-05",
