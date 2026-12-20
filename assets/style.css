@@ -580,3 +580,11 @@ a.tag:hover { border-color: var(--accent); color: var(--accent); text-decoration
 @media (max-width: 640px) {
   .about-page .hero-avatar { width: 104px; border-radius: 16px; }
 }
+
+
+/* Align every About-page container with the Posts page content width.
+   Header, main content, and footer now share the same 1080px grid. */
+.about-page .wrap {
+  width: 100%;
+  max-width: 1080px;
+}
