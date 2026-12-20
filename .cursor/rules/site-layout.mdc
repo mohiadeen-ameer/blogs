@@ -1,0 +1,14 @@
+---
+description: Protect shared site layout and preserve page content
+alwaysApply: true
+---
+
+Read and follow the repository root AGENTS.md before editing.
+
+- Do not change the shared header, navigation, brand/logo, theme toggle, footer, or their styling unless the user explicitly requests that exact change.
+- Do not change left/right page gutters, shared container widths, or shared .wrap rules unless explicitly requested.
+- Scope page-specific styles to that page. Do not append speculative global CSS overrides.
+- Preserve the current employer, job title, and current-role timeline entry unless explicitly asked to remove them. Removing a product label does not mean removing the role or employer.
+- Do not invent career claims, metrics, dates, or outcomes.
+- Use neutral, professional commit messages. Never include AI/tool attribution or AI-related trailers.
+- Verify affected pages at desktop and mobile sizes when browser tooling is available; never claim visual verification unless it was performed.
