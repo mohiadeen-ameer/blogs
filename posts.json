@@ -3,9 +3,9 @@
     "slug": "kafka-performance-playbook",
     "title": "Kafka Performance Playbook: Producers, Consumers, Brokers and Benchmarking on Strimzi",
     "date": "2026-12-20",
-    "description": "One reference for tuning Apache Kafka, rebuilt from a Kafka 2.5-era white paper, a tail-latency deep dive, two talks and a case study, then checked against Kafka 4.4.0 and Strimzi 1.4.0. Service goals, producer batching, consumer concurrency, durability, monitoring, a Strimzi cluster template and a benchmarking kit you can run.",
+    "description": "One reference for tuning and benchmarking Apache Kafka, rebuilt from a Kafka 2.5-era white paper, a tail-latency deep dive, two talks and a case study, then checked against Kafka 4.4.0 and Strimzi 1.4.0. Producer batching, consumer concurrency, durability, a Strimzi cluster template, and a 13-scenario benchmarking guide with scripts for throughput, fixed-rate latency and broker failure.",
     "tags": ["kafka", "strimzi", "kubernetes", "performance", "benchmarking"],
-    "readTime": "45 min",
+    "readTime": "60 min",
     "difficulty": "advanced"
   },
   {

@@ -1,12 +1,12 @@
 This playbook started as my notes from five sources: a Confluent white paper written for **Kafka 2.5**, a 2020 deep dive on tail latency, two conference talks, and a production tuning case study. They're still good on the *why*, but several of their defaults are wrong on **Kafka 4.x**, and none of them cover Strimzi's `v1` API. So I put everything in one place and checked it against **Kafka 4.4.0 and Strimzi 1.4.0**.
 
-If I had to sum it up in one sentence: **pick a goal per topic, keep durability on, batch and compress at the producer, scale consumers with concurrency, and prove it with a benchmark in your own cluster.**
+If I had to sum it up in one sentence: **pick a goal per topic, keep durability on, batch and compress at the producer, scale consumers with concurrency, and prove it with a benchmark in your own cluster, including what happens when a broker dies.**
 
 <div class="stat-strip">
   <div><b>4.4.0</b><span>Kafka version checked</span></div>
   <div><b>1.4.0</b><span>Strimzi version checked</span></div>
   <div><b>10</b><span>rules that hold almost everywhere</span></div>
-  <div><b>4</b><span>service goals to choose from</span></div>
+  <div><b>13</b><span>benchmark scenarios to run</span></div>
 </div>
 
 ```mermaid
@@ -36,7 +36,7 @@ flowchart TB
 ```
 
 > [!NOTE]
-> This is a reference, not a story. Section 1 is the one-page cheat sheet, sections 3–9 explain why, section 10 is the Strimzi layer, section 11 is a benchmarking kit you can run, and section 13 is a risk register you can paste into a design review. Anything that came from an older source has been checked against Kafka 4.x and flagged where it changed.
+> This is a reference, not a story. Section 1 is the one-page cheat sheet, sections 3–9 explain why, section 10 is the Strimzi layer, section 11 is a benchmarking guide (a scenario plan, the tools, and scripts for throughput, latency and broker failure), and section 13 is a risk register you can paste into a design review. Anything that came from an older source has been checked against Kafka 4.x and flagged where it changed.
 
 ## 1. TL;DR cheat sheet
 
@@ -1032,10 +1032,12 @@ Create perf topics with a `KafkaTopic` and short retention (≈15 minutes) so be
 
 ## 11. Benchmarking kit
 
+A benchmark is only useful if it answers a question you'd act on. This section gives you a plan of scenarios, the tools for each, scripts for throughput, latency and failure, and a way to read and record the results.
+
 ### 11.1 Principles
 
 > [!WARNING]
-> I've syntax-checked this kit and run it end to end against stub Kafka tools that print the real Kafka 4.3/4.4 output formats, and every Strimzi resource in this post validates against the Strimzi 1.4.0 CRD schemas. I haven't published results from a live cluster yet. Run the smoke test first, and check each tool's `--help` on your version.
+> I checked every tool option in this section against the Kafka 4.4.0 source, and ran all three scripts end to end against stub Kafka tools that print Kafka 4.4's real output formats. Every Strimzi resource in this post validates against the Strimzi 1.4.0 schemas. **I haven't run this kit against a live cluster yet**, so there are no results of mine in this post; section 12 has published numbers with their sources. Start with a small run, and check each tool's `--help` on your version.
 
 1. **Know the defaults first**, then change one thing at a time — and stick to the parameters in this playbook. Changing others without understanding their system-wide effect is how benchmarks produce misleading wins.
 2. **Remove upstream bottlenecks:** generate data in the producer (perf tool or in-memory) so the source isn't what you're measuring.
@@ -1043,13 +1045,80 @@ Create perf topics with a `KafkaTopic` and short retention (≈15 minutes) so be
 4. **Local Docker results are smoke tests only.** Absolute numbers from a laptop don't transfer; run the same script against staging with production-like brokers, storage, network and TLS.
 5. **Find per-process limits:** 1 producer on 1 host, then 2, 4… until throughput stops rising. Same for consumers. This feeds partition and replica sizing.
 6. **Verify completeness:** consumer must receive 100 % of produced records — the benchmark is also a correctness smoke test.
-7. **Inject failure:** restart a broker mid-test and observe the dip and recovery.
+7. **Benchmark failure, not just the happy path:** kill or roll a broker mid-run and measure the throughput dip, the latency spike, the time to recover and whether every record landed (section 11.6).
 8. **Keep a baseline.** Re-run the same suite after upgrades, config changes and new-tenant onboarding, and whenever someone says "Kafka is slow today". New workloads are the most common cause of production performance change.
 9. **Shortlist 2–3 configs, then validate with the real application** before rolling out. In regulated environments, allow for change-control lead time (One2N's rollout took ~3 months, partly to get a compression library approved).
+10. **Warm up, run long enough, repeat.** Exclude the first seconds of every run (`--warmup-records`, Kafka 4.2+), run each step for minutes rather than seconds, and repeat each configuration at least 3 times. Report the median and the spread.
+11. **Read throughput and latency from different runs.** An unthrottled run (`--throughput -1`) tells you the maximum rate; its latency numbers are mostly queueing. Measure latency at fixed rates below the maximum (section 11.5).
 
-### 11.2 Sweep script
+### 11.2 What to benchmark: the scenario plan
 
-Drop-in shell script for any Kafka 4.x environment (local, VM or a Strimzi pod). It sweeps message size × acks × compression × batching and writes a CSV.
+Run the scenarios roughly in this order. Each one answers a single question, so change one thing at a time and keep everything else fixed.
+
+```mermaid
+flowchart TB
+  subgraph S1["1 · Baseline"]
+    direction LR
+    A[Defaults] --> B[Max throughput]
+  end
+  subgraph S2["2 · Producer"]
+    direction LR
+    C[Batching] --> D[Compression] --> E[acks and keys]
+  end
+  subgraph S3["3 · Scale"]
+    direction LR
+    F[Producers] --> G[Partitions] --> H[Consumers]
+  end
+  subgraph S4["4 · Latency and failure"]
+    direction LR
+    I[Latency curve] --> J[End to end] --> K[Broker loss]
+  end
+  S1 --> S2 --> S3 --> S4
+  S4 --> R([Report and baseline])
+  classDef build fill:#4f46e5,stroke:#a5b4fc,color:#fff
+  classDef ship fill:#0f766e,stroke:#5eead4,color:#fff
+  classDef sec fill:#b45309,stroke:#fcd34d,color:#fff
+  classDef store fill:#334155,stroke:#94a3b8,color:#fff
+  classDef good fill:#15803d,stroke:#86efac,color:#fff
+  classDef bad fill:#b91c1c,stroke:#fca5a5,color:#fff
+  class A,B store
+  class C,D,E build
+  class F,G,H ship
+  class I,J sec
+  class K bad
+  class R good
+```
+
+| # | Scenario | Question it answers | Vary | Record | Tool |
+|---|---|---|---|---|---|
+| 1 | Baseline | What do the defaults give me on this hardware? | Nothing | MB/s, records/s, p50/p99 | Producer and consumer perf tests |
+| 2 | Batching | How much does batching buy? | `linger.ms` × `batch.size` | MB/s, p99, records per request | `kafka-sweep.sh` |
+| 3 | Compression | Which codec suits *my* data? | Codec (and level) | MB/s, CPU, bytes on disk | `kafka-sweep.sh` with `PAYLOAD_FILE` |
+| 4 | Durability cost | What does `acks=all` cost? | `acks` 1 vs all | MB/s, p99 | `kafka-sweep.sh` |
+| 5 | Record size | How does size change the picture? | Record size | records/s *and* MB/s | `kafka-sweep.sh` |
+| 6 | Keys and skew | Does my key distribution hurt? | `--key-distribution`, key range | MB/s, per-partition bytes, p99 | Producer perf test (4.4) |
+| 7 | Producer scaling | How many producer processes saturate the cluster? | 1, 2, 4… parallel producers | Aggregate MB/s, broker CPU | Parallel perf-test runs, OMB or Trogdor |
+| 8 | Partitions | What partition count do I need? | Partition count | MB/s per partition, p99 | `kafka-sweep.sh` (`PARTITIONS`) |
+| 9 | Consumers | Can consumers keep up? | Consumer count, `fetch.min.bytes` | MB/s, lag | Consumer perf test |
+| 10 | Latency curve | What's p99 at 25–90 % of the maximum? | Target rate | p50, p99, p99.9 | `latency-curve.sh` |
+| 11 | End to end | How long from `send()` to `poll()`? | `acks` | p50, p99, p99.9 | `kafka-e2e-latency.sh` |
+| 12 | Failure | What happens when a broker dies mid-run? | Failure type | Dip, recovery time, worst latency, completeness | `failure-timeline.sh` |
+| 13 | Security cost | What does TLS cost? | Listener (plaintext vs TLS) | MB/s, broker CPU | `kafka-sweep.sh` per listener |
+
+### 11.3 Choosing the tool
+
+| Tool | Ships with | Best for | Watch out for |
+|---|---|---|---|
+| `kafka-producer-perf-test.sh` | Kafka | Throughput sweeps, fixed-rate latency, keyed runs (4.4), warm-up (4.2+), transactions | One process is one producer. Latency at `--throughput -1` is mostly queueing. Payloads are random unless you pass `--payload-file` |
+| `kafka-consumer-perf-test.sh` | Kafka | Raw consumer throughput | Measures fetching only, with no processing. Use `--show-detailed-stats` for per-interval numbers |
+| `kafka-e2e-latency.sh` | Kafka | Send-to-poll latency, one record at a time | Sequential, so it measures unloaded latency, not latency under load |
+| Trogdor | Kafka | Many clients across many hosts, coordinated runs, fault injection | JSON task specs and agents to deploy: more setup |
+| [OpenMessaging Benchmark](https://github.com/openmessaging/benchmark) | Separate project | Vendor-neutral, multi-worker runs; workloads defined as YAML; drivers for Kafka and other systems | Driver defaults matter: Confluent's 2020 study changed several before trusting the numbers (section 12). Publish your driver file with your results |
+| Your application | You | The only answer that counts | Needs produce timestamps in headers and latency histograms |
+
+### 11.4 Throughput sweep script
+
+Drop-in shell script for any Kafka 4.x environment (local, VM or a Strimzi pod). It covers scenarios 2–5 and 13 of the plan: it sweeps message size × acks × compression × batching, consumes everything back, checks completeness and writes one CSV row per combination.
 
 ```bash
 #!/usr/bin/env bash
@@ -1142,20 +1211,339 @@ done
 echo "Results written to $OUT"
 ```
 
-**Also measure:**
+**Also measure (Kafka 4.4 commands):**
 
-- **True end-to-end latency:** `kafka-e2e-latency.sh` (produces one record at a time and times the round trip through a consumer).
-- **Many-client and fault scenarios:** Kafka's built-in Trogdor framework (`ProduceBench`, `ConsumeBench`, fault injection) — what Confluent used for the latency study in section 4.
+- **End-to-end latency**, one record at a time from `send()` to `poll()`. This is *unloaded* latency, a floor rather than what you'll see under load:
+
+  ```bash
+  kafka-e2e-latency.sh --bootstrap-server "$BOOTSTRAP" --topic bench.e2e \
+    --num-records 10000 --producer-acks all --record-size 500 --command-config client.properties
+  # prints: Avg latency: … ms   and   Percentiles: 50th = …, 99th = …, 99.9th = …
+  ```
+
+  The positional form (`kafka-e2e-latency.sh broker topic num acks size`) still works but is deprecated and goes away in Kafka 5.0.
+- **Keyed traffic** (Kafka 4.4, KIP-1299). Keyless runs use the sticky partitioner and batch better than most real keyed traffic:
+
+  ```bash
+  kafka-producer-perf-test.sh --bootstrap-server "$BOOTSTRAP" --topic bench.keys \
+    --num-records 2000000 --record-size 500 --throughput -1 \
+    --key-distribution random --record-key-range 10000 --random-seed 42 \
+    --command-config run.properties
+  ```
+
+- **Consumer throughput over time**, per interval instead of one total:
+
+  ```bash
+  kafka-consumer-perf-test.sh --bootstrap-server "$BOOTSTRAP" --topic bench.keys \
+    --num-records 2000000 --show-detailed-stats --reporting-interval 1000 --command-config client.properties
+  ```
+
+- **Transactions:** `--transactional-id bench-tx --transaction-duration-ms 100` on the producer perf test measures what exactly-once costs you.
+- **Many-client and fault scenarios:** Kafka's built-in Trogdor framework (`ProduceBench`, `ConsumeBench`, fault injection), which is what Confluent used for the latency study in section 4.
 - **Compression ratio:** compare topic size on disk (`kafka-log-dirs.sh --describe`) or producer `compression-rate-avg`.
 - **Your application:** add timestamps in headers at produce time and compute `now - header` in the consumer; export as a histogram.
 
-### 11.3 Reading results
+### 11.5 Measuring latency honestly: the latency curve
+
+An unthrottled perf-test run pushes records as fast as the client can, so records queue in the accumulator and the latency it reports is mostly **waiting time**. That's why the maximum-throughput run and the latency run must be different runs:
+
+1. Find the maximum rate with an unthrottled run (scenario 1, `kafka-sweep.sh`).
+2. Re-run the same settings at **fixed rates**: 25 %, 50 %, 75 % and 90 % of that maximum.
+3. Plot p50 and p99 against load. Expect latency to stay flat and then bend sharply as a resource saturates (the queueing effect from section 4.2). **Your operating point is below the bend**, and the distance to it is your headroom.
+
+Rules for numbers you can trust:
+
+- **Exclude warm-up** with `--warmup-records` (Kafka 4.2+). The last line printed is then the steady-state summary.
+- **Collect enough samples** for the percentile you report: p99.9 from a few thousand records is noise. Aim for hundreds of thousands of records per step.
+- **Check the achieved rate.** If a step couldn't hold its target, its latency belongs to a different load. The script flags those steps.
+- **Same path as production:** same network zone, same TLS, same client library where you can.
+
+<details>
+<summary>latency-curve.sh: producer latency at fixed fractions of the maximum</summary>
+
+```bash
+#!/usr/bin/env bash
+# latency-curve.sh — producer latency at fixed rates, as a fraction of the measured maximum.
+# Latency from an unthrottled run (--throughput -1) is mostly queueing time, so measure
+# throughput unthrottled (kafka-sweep.sh) and latency here, at rates below the maximum.
+# Usage: BOOTSTRAP=host:9092 CLIENT_CONFIG=client.properties MAX_RATE=200000 ./latency-curve.sh
+#        MAX_RATE = records/s from an unthrottled kafka-sweep.sh run with the same settings.
+# Uses Kafka 4.2+ options (--warmup-records, --command-config). Check --help on your version.
+set -euo pipefail
+
+KAFKA_BIN="${KAFKA_BIN:-/opt/kafka/bin}"
+BOOTSTRAP="${BOOTSTRAP:-localhost:9092}"
+CLIENT_CONFIG="${CLIENT_CONFIG:-/dev/null}"
+MAX_RATE="${MAX_RATE:?set MAX_RATE to the records/s an unthrottled run reached}"
+read -r -a STEPS <<< "${STEPS:-25 50 75 90}"   # percent of MAX_RATE
+DURATION_S="${DURATION_S:-60}"                 # measured seconds per step
+WARMUP_S="${WARMUP_S:-10}"                     # extra seconds per step excluded from results
+RECORD_SIZE="${RECORD_SIZE:-500}"
+PARTITIONS="${PARTITIONS:-12}"
+RF="${RF:-3}"
+# Settings under test
+ACKS="${ACKS:-all}"
+LINGER_MS="${LINGER_MS:-10}"
+BATCH_SIZE="${BATCH_SIZE:-131072}"
+COMPRESSION="${COMPRESSION:-lz4}"
+
+RUN_ID="$(date +%Y%m%d-%H%M%S)"
+OUT="latency-curve-${RUN_ID}.csv"
+echo "step_pct,target_rec_s,achieved_rec_s,mb_s,avg_ms,p50_ms,p95_ms,p99_ms,p999_ms,max_ms,sustained" > "$OUT"
+
+topics() { "$KAFKA_BIN/kafka-topics.sh" --bootstrap-server "$BOOTSTRAP" --command-config "$CLIENT_CONFIG" "$@"; }
+
+for pct in "${STEPS[@]}"; do
+  rate=$(( MAX_RATE * pct / 100 ))
+  warm=$(( rate * WARMUP_S ))
+  num=$(( rate * (DURATION_S + WARMUP_S) ))
+  topic="bench.${RUN_ID}.latency.p${pct}"
+  topics --create --topic "$topic" --partitions "$PARTITIONS" --replication-factor "$RF" \
+    --config retention.ms=900000 --config min.insync.replicas=2
+
+  run_cfg="$(mktemp)"
+  cat "$CLIENT_CONFIG" > "$run_cfg"
+  printf 'acks=%s\nlinger.ms=%s\nbatch.size=%s\ncompression.type=%s\n' \
+    "$ACKS" "$LINGER_MS" "$BATCH_SIZE" "$COMPRESSION" >> "$run_cfg"
+
+  # With --warmup-records, the last line is the steady-state summary (warm-up excluded).
+  line=$("$KAFKA_BIN/kafka-producer-perf-test.sh" --bootstrap-server "$BOOTSTRAP" \
+    --topic "$topic" --num-records "$num" --warmup-records "$warm" \
+    --record-size "$RECORD_SIZE" --throughput "$rate" --command-config "$run_cfg" \
+    | tail -n 1) || true
+  rm -f "$run_cfg"
+
+  # N [steady state] records sent, X records/sec (Y MB/sec), A ms avg latency, M ms max latency,
+  # P50 ms 50th, P95 ms 95th, P99 ms 99th, P999 ms 99.9th.
+  row=$(echo "$line" | awk -F', ' -v pct="$pct" -v rate="$rate" '
+    NF >= 8 {
+      split($2,a," "); split($2,m,"("); split(m[2],mm," ")
+      split($3,c," "); split($4,x," "); split($5,d," "); split($6,g," "); split($7,e," "); split($8,f," ")
+      sustained = (a[1] >= 0.95 * rate) ? "yes" : "no"
+      printf "%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s", pct, rate, a[1], mm[1], c[1], d[1], g[1], e[1], f[1], x[1], sustained
+    }')
+  if [[ -z "$row" ]]; then
+    echo "WARNING: no result for ${pct}% (${rate} records/s)" >&2
+    row="${pct},${rate},,,,,,,,,failed"
+  fi
+  echo "$row" | tee -a "$OUT"
+  topics --delete --topic "$topic" >/dev/null 2>&1 || true
+done
+echo "Results written to $OUT (rows with sustained=no could not hold the target rate)"
+```
+
+</details>
+
+### 11.6 Benchmarking failure: broker loss under load
+
+Throughput numbers from a healthy cluster answer half the question. **The other half is what happens when a broker dies in the middle of the run**: how deep throughput dips, how high latency spikes, how long recovery takes, and whether every acknowledged record survived.
+
+```mermaid
+flowchart TB
+  subgraph F1["Run"]
+    direction LR
+    A[Steady fixed-rate load] --> B[Inject failure]
+  end
+  subgraph F2["Observe"]
+    direction LR
+    C[Throughput dip] --> D[Latency spike] --> E[Recovery]
+  end
+  subgraph F3["Verify"]
+    direction LR
+    G[Records complete] --> H[ISR healthy again]
+  end
+  F1 --> F2 --> F3
+  classDef build fill:#4f46e5,stroke:#a5b4fc,color:#fff
+  classDef ship fill:#0f766e,stroke:#5eead4,color:#fff
+  classDef sec fill:#b45309,stroke:#fcd34d,color:#fff
+  classDef store fill:#334155,stroke:#94a3b8,color:#fff
+  classDef good fill:#15803d,stroke:#86efac,color:#fff
+  classDef bad fill:#b91c1c,stroke:#fca5a5,color:#fff
+  class A build
+  class B bad
+  class C,D sec
+  class E,G,H good
+```
+
+**Failure scenarios worth running:**
+
+| Failure | How to inject it | What it tests |
+|---|---|---|
+| Broker crash | `docker kill`, `kill -9`, or deleting the pod | Leader election, producer retries, `acks=all` + `min.insync.replicas` |
+| Graceful broker restart | `docker restart`, `systemctl restart`, Strimzi `strimzi.io/manual-rolling-update` annotation | What every rolling upgrade costs you |
+| Active controller loss | Stop the active KRaft controller (find it with `kafka-metadata-quorum.sh describe --status`) | Metadata failover; data should keep flowing on existing leaders |
+| Two brokers down (RF 3, `min.insync.replicas=2`) | Stop two brokers | `acks=all` writes should **fail** with not-enough-replicas, not silently succeed |
+| Slow disk or network | Trogdor fault injection, or `tc netem` on one broker | Tail latency when one broker is slow but not dead |
+| Consumer instance killed | Kill one consumer during a consumer perf test | Rebalance pause and lag drain (classic vs `group.protocol=consumer`) |
+
+**What to record:** baseline throughput, the lowest throughput after the failure (dip %), the time until throughput is back to at least 95 % of baseline, the worst latency, producer errors, how long partitions stayed under-replicated, and whether the topic holds exactly the number of records requested.
+
+**What good looks like** with RF 3, `min.insync.replicas=2`, `acks=all` and idempotence: one broker lost gives a short dip and a latency spike while leadership moves, then full recovery, with **no lost and no duplicated records**. Two brokers lost makes `acks=all` writes fail until a replica returns. That's the design working, not a bug.
+
+`failure-timeline.sh` runs a fixed-rate producer with 1-second reporting, runs your failure command at a chosen second (and an optional recovery command later), then prints that summary and writes a per-second timeline you can chart. On Strimzi, the lab's `04-durability-check.sh` does the same broker-roll check from your workstation.
+
+<details>
+<summary>failure-timeline.sh: inject a failure during a fixed-rate run and measure the impact</summary>
+
+```bash
+#!/usr/bin/env bash
+# failure-timeline.sh — benchmark a failure, not just the happy path.
+# Runs a fixed-rate producer with 1-second reporting, runs FAIL_CMD at FAIL_AT_S seconds
+# (and RECOVER_CMD at RECOVER_AT_S, if set), then writes a per-second timeline and a summary:
+# throughput dip, time to recover, worst latency, and whether every record landed exactly once.
+# Usage (examples of FAIL_CMD for different setups):
+#   FAIL_CMD="docker stop kafka-2"                                   RECOVER_CMD="docker start kafka-2"
+#   FAIL_CMD="ssh broker2 sudo systemctl stop kafka"                 RECOVER_CMD="ssh broker2 sudo systemctl start kafka"
+#   FAIL_CMD="kubectl -n kafka annotate pod bench-dual-role-1 strimzi.io/manual-rolling-update=true"
+#   BOOTSTRAP=host:9092 RATE=50000 DURATION_S=300 FAIL_AT_S=60 FAIL_CMD="..." ./failure-timeline.sh
+# Uses Kafka 4.2+ options (--reporting-interval on the producer perf test). Run it from a host that
+# can both reach the brokers and run FAIL_CMD.
+set -euo pipefail
+
+KAFKA_BIN="${KAFKA_BIN:-/opt/kafka/bin}"
+BOOTSTRAP="${BOOTSTRAP:-localhost:9092}"
+CLIENT_CONFIG="${CLIENT_CONFIG:-/dev/null}"
+RATE="${RATE:?set RATE in records/s — about half of the measured maximum is a good start}"
+DURATION_S="${DURATION_S:-300}"
+FAIL_AT_S="${FAIL_AT_S:-60}"
+FAIL_CMD="${FAIL_CMD:?set FAIL_CMD, the command that breaks something}"
+RECOVER_AT_S="${RECOVER_AT_S:-}"
+RECOVER_CMD="${RECOVER_CMD:-}"
+RECORD_SIZE="${RECORD_SIZE:-500}"
+PARTITIONS="${PARTITIONS:-12}"
+RF="${RF:-3}"
+
+RUN_ID="$(date +%Y%m%d-%H%M%S)"
+TOPIC="bench.${RUN_ID}.failure"
+RAW="failure-${RUN_ID}.log"
+CSV="failure-${RUN_ID}.csv"
+RECORDS=$(( RATE * DURATION_S ))
+
+"$KAFKA_BIN/kafka-topics.sh" --bootstrap-server "$BOOTSTRAP" --command-config "$CLIENT_CONFIG" \
+  --create --topic "$TOPIC" --partitions "$PARTITIONS" --replication-factor "$RF" \
+  --config retention.ms=3600000 --config min.insync.replicas=2
+
+run_cfg="$(mktemp)"
+cat "$CLIENT_CONFIG" > "$run_cfg"
+printf 'acks=all\nenable.idempotence=true\nlinger.ms=10\nbatch.size=131072\ncompression.type=lz4\n' >> "$run_cfg"
+
+START=$(date +%s.%N)
+# Timestamp every output line so the timeline doesn't depend on the reporting cadence.
+( "$KAFKA_BIN/kafka-producer-perf-test.sh" --bootstrap-server "$BOOTSTRAP" --topic "$TOPIC" \
+    --num-records "$RECORDS" --record-size "$RECORD_SIZE" --throughput "$RATE" \
+    --reporting-interval 1000 --command-config "$run_cfg" 2>&1 || true ) \
+  | while IFS= read -r l; do printf '%s\t%s\n' "$(date +%s.%N)" "$l"; done > "$RAW" &
+PRODUCER=$!
+
+sleep "$FAIL_AT_S"
+FAIL_T=$(date +%s.%N)
+echo ">> $(date -u +%H:%M:%S) running FAIL_CMD: $FAIL_CMD"
+bash -c "$FAIL_CMD" || echo "WARNING: FAIL_CMD exited non-zero" >&2
+
+if [[ -n "$RECOVER_CMD" && -n "$RECOVER_AT_S" ]]; then
+  sleep $(( RECOVER_AT_S - FAIL_AT_S ))
+  echo ">> $(date -u +%H:%M:%S) running RECOVER_CMD: $RECOVER_CMD"
+  bash -c "$RECOVER_CMD" || echo "WARNING: RECOVER_CMD exited non-zero" >&2
+fi
+
+wait "$PRODUCER" || true
+rm -f "$run_cfg"
+
+# Per-interval lines: "N records sent, X records/sec (Y MB/sec), A ms avg latency, M ms max latency."
+echo "t_s,rec_s,mb_s,avg_ms,max_ms" > "$CSV"
+awk -F'\t' -v start="$START" '
+  $2 ~ /records\/sec/ && $2 !~ /50th/ {
+    n = split($2, p, ", ")
+    split(p[2], a, " "); split(p[2], m, "("); split(m[2], mm, " ")
+    split(p[3], c, " "); split(p[4], x, " ")
+    printf "%.1f,%s,%s,%s,%s\n", $1 - start, a[1], mm[1], c[1], x[1]
+  }' "$RAW" >> "$CSV"
+
+FAIL_REL=$(awk -v s="$START" -v f="$FAIL_T" 'BEGIN { printf "%.1f", f - s }')
+SUMMARY=$(awk -F, -v fail="$FAIL_REL" '
+  NR == 1 { next }
+  $1 < fail { base[++nb] = $2; next }
+  {
+    post[++np] = $2; t[np] = $1
+    if ($5 + 0 > worst) worst = $5 + 0
+    if ($2 + 0 < low || np == 1) low = $2 + 0
+  }
+  END {
+    # median throughput before the failure
+    for (i = 1; i <= nb; i++) for (j = i + 1; j <= nb; j++) if (base[j] < base[i]) { tmp = base[i]; base[i] = base[j]; base[j] = tmp }
+    med = (nb ? base[int((nb + 1) / 2)] : 0)
+    # recovered = first post-failure interval where 5 consecutive intervals are >= 95% of baseline
+    rec = "never"
+    for (i = 1; i + 4 <= np; i++) {
+      ok = 1; for (k = 0; k < 5; k++) if (post[i + k] < 0.95 * med) ok = 0
+      if (ok) { rec = sprintf("%.1f s", t[i] - fail); break }
+    }
+    dip = (med > 0 ? 100 * (1 - low / med) : 0)
+    printf "Baseline (median before failure): %.0f records/s\n", med
+    printf "Lowest after failure:             %.0f records/s (%.0f%% dip)\n", low, dip
+    printf "Back to >=95%% of baseline after:  %s\n", rec
+    printf "Worst interval max latency:       %.0f ms\n", worst
+  }' "$CSV")
+
+EXCEPTIONS=$(grep -c 'Exception' "$RAW" || true)
+TOTAL=$("$KAFKA_BIN/kafka-get-offsets.sh" --bootstrap-server "$BOOTSTRAP" --command-config "$CLIENT_CONFIG" \
+          --topic "$TOPIC" --time -1 2>/dev/null | awk -F: '{ s += $3 } END { print s + 0 }')
+
+echo
+echo "Failure injected at:              ${FAIL_REL} s"
+echo "$SUMMARY"
+echo "Exception lines in producer log:  $EXCEPTIONS"
+echo "Records requested / in topic:     $RECORDS / $TOTAL"
+if [[ "$TOTAL" -eq "$RECORDS" ]]; then
+  echo "Completeness:                     PASS (every record landed exactly once)"
+elif [[ "$TOTAL" -lt "$RECORDS" ]]; then
+  echo "Completeness:                     $((RECORDS - TOTAL)) records missing (failed sends or loss)"
+else
+  echo "Completeness:                     $((TOTAL - RECORDS)) duplicates (is idempotence on?)"
+fi
+echo "Timeline: $CSV   Raw log: $RAW   Topic: $TOPIC (1 h retention)"
+```
+
+</details>
+
+### 11.7 Reading results
 
 - Pick configs on the **p99** within your latency budget, not on peak MB/s.
 - If throughput plateaus while broker CPU is low → client-bound (add producer processes/partitions).
 - If broker `RequestHandlerAvgIdlePercent` drops toward 0 → broker-bound (scale brokers, reduce request rate via batching).
 - If `acks=all` is much slower than `acks=1` → check follower lag, `num.replica.fetchers`, cross-zone latency.
 - Throughput often varies with message size partly because of **compression factor** — larger aggregated batches compress better.
+
+| What you see | Likely cause | Check |
+|---|---|---|
+| Throughput flat while broker CPU is low | Client-bound | More producer processes; producer `io-wait-ratio` |
+| Throughput flat, broker request handlers near 0 % idle | Broker CPU or threads | `RequestHandlerAvgIdlePercent`; more batching to cut request rate |
+| p99 jumps between the 75 % and 90 % steps | Queueing near saturation | Operate below the bend in the latency curve |
+| `acks=all` much slower than `acks=1` | Replication path | Follower lag, `num.replica.fetchers`, cross-zone round trip |
+| Poor compression ratio | Random payloads | Re-run with `--payload-file` |
+| Keyed run much slower than keyless | Partition skew or smaller batches | Per-partition bytes; key range |
+| Consumer perf test is fast but the real app lags | Processing time | Concurrency (section 6.2) |
+| Results vary by more than ~10 % between repeats | Noisy neighbours, cold page cache, short runs | Warm up, run longer, repeat |
+
+### 11.8 Recording and sharing results
+
+A benchmark nobody can reproduce is an anecdote. Record an environment card with every result set:
+
+```text
+Environment
+  Kafka / Strimzi versions, client library and version
+  Brokers: count, CPU, RAM, disk type, network; zones
+  Topic: partitions, replication factor, min.insync.replicas
+  Listener: plaintext or TLS; authentication
+  Clients: where they ran, how many processes
+  Payload: real (anonymised) or random; average size
+Run
+  Settings under test: acks, linger.ms, batch.size, compression
+  Records, warm-up, duration per step
+  Repeats, and which statistic is reported (median)
+```
+
+Three charts tell most of the story: **throughput per configuration** (bars), **the latency curve** (p50 and p99 against load) and **the failure timeline** (throughput and worst latency over time, with the failure marked). Keep the raw logs and CSVs next to the charts, and re-run the same suite after every upgrade so the baseline stays current.
 
 
 ## 12. Reference results from the source material
@@ -1175,6 +1563,15 @@ Different environments, different payloads — **the absolute numbers are not po
 | Consumer scaling | 10k records × 20 ms, 5 partitions | 237 s (1 thread) | 47 s (5 consumers) → 2 s (100 threads) → 0.7 s (5 × 100) | Concurrency is the lever |
 
 Note that the One2N result shows latency *dropping* while batching increased — consistent with Confluent's finding that fewer, larger requests reduce queueing.
+
+**Two published benchmarks worth knowing.** Both are old and run on hardware unlike yours, so use them for their *method* rather than their numbers.
+
+| Study | Setup | Headline numbers | Read it for |
+|---|---|---|---|
+| [LinkedIn, 2014 (Jay Kreps)](https://engineering.linkedin.com/kafka/benchmarking-apache-kafka-2-million-writes-second-three-cheap-machines) | 3 brokers, each a 6-core 2.5 GHz Xeon with six 7200 RPM SATA disks (JBOD), 32 GB RAM and 1 GbE; 100-byte records | Single producer: 821,557 records/s with no replication, 786,980 with 3× async replication, 421,823 with 3× sync replication. Three producers: 2,024,032 records/s. Single consumer: 940,521 records/s; three consumers: 2,615,968. Producer and consumer together: 795,064. End to end: 2 ms median, 3 ms p99, 14 ms p99.9 | The method: small records (the hard case), one variable at a time, and consumer and end-to-end runs alongside producer runs. "Async" and "sync" replication map roughly to today's `acks=1` and `acks=all` |
+| [Confluent, 2020 (OpenMessaging Benchmark)](https://www.confluent.io/blog/kafka-fastest-messaging-system/) | Kafka 2.6 on 3 × i3en.2xlarge (8 vCPU, 64 GB, 2 × 2.5 TB NVMe, 25 Gbps); RF 3, `acks=all`, `min.insync.replicas=2`; 100 partitions, 4 producers, 4 consumers, 1 KB messages | 605 MB/s peak stable throughput; p99 of 5 ms at a 200 MB/s load | Its definition of **peak stable throughput** (the highest producer rate at which consumers keep up without a growing backlog) and the list of benchmark defaults it had to fix first: connection starvation in the driver, synchronous offset commits, auto-rate discovery replaced by explicit target rates |
+
+Vendor benchmarks deserve scepticism in both directions: StreamNative published a rebuttal arguing that, with matching durability settings, Pulsar reached the same 605 MB/s. **Read the configuration, not the headline**, and trust your own runs over anyone's blog post, this one included.
 
 
 ## 13. Risk register: why Kafka projects fail
@@ -1298,7 +1695,7 @@ Defaults are for **Kafka 4.x** unless noted. "Old default" shows where the 2020 
 - **Batch and compress at the producer**: `linger.ms` 5–20, bigger `batch.size`, `lz4` or `zstd`, measured on real payloads.
 - **Scale consumers with concurrency**, not just partitions, when per-record work is slow. Share groups now have a dead-letter queue in Kafka 4.4.
 - **On Strimzi 1.4**, use `kafka.strimzi.io/v1`, node pools, Cruise Control, and `extraMetrics` for consumer lag.
-- **Benchmark in your own cluster** and keep the numbers as a baseline you re-run after every upgrade.
+- **Benchmark in your own cluster**: throughput unthrottled, latency at fixed rates below the maximum, and a broker failure mid-run. Keep the numbers as a baseline you re-run after every upgrade.
 
 </details>
 
