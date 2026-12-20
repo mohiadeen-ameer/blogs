@@ -492,16 +492,6 @@ a.tag:hover { border-color: var(--accent); color: var(--accent); text-decoration
 .publication-cards a > img { width: 76px; height: 96px; object-fit: cover; border-radius: 7px; border: 1px solid var(--line); background: var(--bg-soft); }
 .publication-cards a > span { align-self: start; padding-top: 5px; }
 .publication-cards strong { font-size: 12px; }
-.voice-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; }
-.voice-grid a { min-height: 74px; display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-elev); color: var(--ink-soft); transition: border-color .16s,transform .16s,background .16s; }
-.voice-grid a:hover,.book-grid a:hover { border-color: var(--accent); background: var(--bg-soft); transform: translateY(-2px); text-decoration: none; }
-.voice-grid img { width: 25px; height: 25px; flex: 0 0 25px; object-fit: contain; }
-.voice-grid span { font-size: 11px; line-height: 1.35; font-weight: 600; }
-.book-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 13px 10px; }
-.book-grid a { min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-elev); color: var(--ink); transition: border-color .16s,transform .16s,background .16s; }
-.book-grid img { width: 100%; aspect-ratio: 3 / 4; object-fit: contain; border-radius: 5px; background: var(--bg-soft); }
-.book-grid span { font-size: 10px; line-height: 1.35; font-weight: 700; }
-.book-grid small { color: var(--ink-dim); font-size: 9px; line-height: 1.3; }
 .toolkit-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
 .toolkit-card { padding: 17px; border: 1px solid var(--line); border-radius: 13px; background: var(--bg-elev); }
 .toolkit-card h3 { margin: 0 0 12px; color: var(--ink-dim); font: 500 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
@@ -572,13 +562,6 @@ a.tag:hover { border-color: var(--accent); color: var(--accent); text-decoration
  .publication-cards a > img { width: 58px; height: 76px; }
  .publication-cards a > span { font-size: 7px; }
  .publication-cards strong { font-size: 10px; }
- .voice-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
- .voice-grid a { min-height: 64px; padding: 9px; gap: 8px; }
- .voice-grid img { width: 21px; height: 21px; flex-basis: 21px; }
- .voice-grid span { font-size: 10px; }
- .book-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
- .book-grid a { padding: 6px; }
- .book-grid span { font-size: 9px; }
  .section-heading-row { align-items: flex-start; }
  .section-heading-row .text-link { font-size: 11px; }
  .recent-row { grid-template-columns: 1fr 16px; gap: 5px 10px; }
