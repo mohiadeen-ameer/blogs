@@ -1,11 +1,18 @@
 [
   {
     "slug": "kafka-performance-playbook",
-    "title": "Kafka Performance Playbook: Producers, Consumers, Brokers and Benchmarking on Strimzi",
-    "date": "2026-12-20",
-    "description": "One reference for tuning and benchmarking Apache Kafka, rebuilt from a Kafka 2.5-era white paper, a tail-latency deep dive, two talks and a case study, then checked against Kafka 4.4.0 and Strimzi 1.4.0. Producer batching, consumer concurrency, durability, a Strimzi cluster template, and a 13-scenario benchmarking guide with scripts for throughput, fixed-rate latency and broker failure.",
-    "tags": ["kafka", "strimzi", "kubernetes", "performance", "benchmarking"],
-    "readTime": "60 min",
+    "title": "Benchmarking Kafka: The Process Behind Tuning Producers, Consumers and Durability",
+    "date": "2026-12-24",
+    "description": "I tuned Kafka by folklore until a consumer group froze for a minute during a routine scale-down. This is the benchmarking loop I built instead: goals first, batching and compression at the producer, durability priced honestly, and a baseline I can re-run anytime — plus the interview answers it produced.",
+    "tags": [
+      "kafka",
+      "strimzi",
+      "kubernetes",
+      "performance",
+      "benchmarking",
+      "interview"
+    ],
+    "readTime": "19 min",
     "difficulty": "advanced"
   },
   {
@@ -13,7 +20,14 @@
     "title": "Pool Sizing: Little's Law, @Transactional, and the Traps That Drain Your Database",
     "date": "2026-12-20",
     "description": "Most maxPoolSize values are a guess, and the guess is usually wrong. How to size a HikariCP pool with Little's Law, then correct it for the @Transactional trap, Kubernetes autoscaling, read replicas and cloud connection limits.",
-    "tags": ["java", "hikaricp", "database", "spring", "kubernetes", "performance"],
+    "tags": [
+      "java",
+      "hikaricp",
+      "database",
+      "spring",
+      "kubernetes",
+      "performance"
+    ],
     "readTime": "13 min",
     "difficulty": "advanced"
   },
