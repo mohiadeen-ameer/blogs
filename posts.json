@@ -1,5 +1,21 @@
 [
   {
+    "slug": "inside-a-kafka-benchmark",
+    "title": "Inside a Kafka Benchmark: Complete Notes on Throughput, Latency and Durability",
+    "date": "2026-12-24",
+    "description": "My complete study notes from a Kafka benchmarking talk and its two reference papers, checked against current Kafka and Strimzi: goals first, batching and compression at the producer, the measured cost of durability, tail latency at scale, and the interview one-liners that came out of it.",
+    "tags": [
+      "kafka",
+      "benchmarking",
+      "performance",
+      "strimzi",
+      "kubernetes",
+      "interview"
+    ],
+    "readTime": "18 min",
+    "difficulty": "advanced"
+  },
+  {
     "slug": "kafka-performance-playbook",
     "title": "Benchmarking Kafka: The Process Behind Tuning Producers, Consumers and Durability",
     "date": "2026-12-24",
