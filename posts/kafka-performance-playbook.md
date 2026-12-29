@@ -228,6 +228,8 @@ Rules of thumb to sanity-check your results against (TLS on, modest hardware —
 - **~45 MB/s produce per broker.** Three brokers, roughly 135 MB/s. Double it without TLS.
 - **Consumers run 3–5x faster than producers.** If produce redlines at 135 MB/s, expect 400–600 MB/s of consume capacity.
 
+<figure><img src="posts/img/kafka-performance-playbook/capacity.svg" alt="Bar chart: about 135 MB/s produce versus 400 to 600 MB/s consume for a 3-broker cluster" loading="lazy"><figcaption>The rule of thumb as a picture: consume capacity is 3–5x produce</figcaption></figure>
+
 **What that gave me:** numbers I can defend in a design review, and a baseline that turns "Kafka feels slow" into a five-minute check.
 
 ## Phase 5: Consumers, partitions, and the freeze

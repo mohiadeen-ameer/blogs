@@ -50,6 +50,8 @@ Here's the trap in numbers. A method does **two 5 ms queries (10 ms of real data
 
 You sized for one connection and you need nineteen. **That's 19× under-provisioning**, and it comes purely from measuring W wrong.
 
+<figure><img src="posts/img/connection-pool-sizing/transactional.svg" alt="Bar chart: at 100 requests per second the naive estimate needs 1 connection, the real hold time needs 19" loading="lazy"><figcaption>Holding the connection through a slow API call turns 1 connection into 19</figcaption></figure>
+
 ```mermaid
 sequenceDiagram
   participant A as App
@@ -76,6 +78,8 @@ A pool never exists in isolation. Your database sees every service, every pod, a
 **total connections = services × pods × pool_size**
 
 The classic mistake is computing a "total budget" and dividing by today's instance count. Say the database allows **500 connections** and you run **10 pods**, so you set `maxPoolSize = 50`. Fine — until the Kubernetes autoscaler wakes up.
+
+<figure><img src="posts/img/connection-pool-sizing/multiplier.svg" alt="Bar chart: 10 pods with a pool of 50 use 500 connections, exactly the database limit; 20 pods use 1,000, twice the limit" loading="lazy"><figcaption>Same pool size, twice the pods: 1,000 connections against a 500 limit</figcaption></figure>
 
 ```mermaid
 flowchart TB

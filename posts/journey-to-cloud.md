@@ -336,6 +336,8 @@ We had modernized that app beautifully, and then got bottlenecked by physics. No
 }
 ```
 
+<figure><img src="posts/img/journey-to-cloud/chatty.svg" alt="Bar chart: with 20 ms added per database round trip, 1 call adds 20 ms, 10 calls add 200 ms and 40 calls add 800 ms" loading="lazy"><figcaption>The same 20 ms, paid once per call</figcaption></figure>
+
 ## The pivot: one app to on-prem OpenShift
 
 Instead of fighting physics, we moved **just that app** to **Red Hat OpenShift on internal infrastructure**. Everything else stayed in AKS:

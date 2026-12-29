@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "description": "Logos for tools/post_images.py",
+  "dependencies": { "simple-icons": "^16.0.0" }
+}
