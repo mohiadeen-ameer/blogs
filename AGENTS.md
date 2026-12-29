@@ -1,8 +1,8 @@
 # AGENTS.md: how to write and change this blog
 
-Instructions for AI agents and anyone else adding posts or pages to **Tech Blogs** (https://mohiadeen-ameer.github.io/blogs/).
+Instructions for AI agents and anyone else adding posts or pages to **Tech Blogs** (https://mohiadeen-ameer.com/blogs/).
 
-**The reference post is `posts/journey-to-cloud.md`** (live: https://mohiadeen-ameer.github.io/blogs/post.html?p=journey-to-cloud). Every new post should match its structure, tone and visual patterns. When in doubt, open it and copy what it does.
+**The reference post is `posts/journey-to-cloud.md`** (live: https://mohiadeen-ameer.com/blogs/post.html?p=journey-to-cloud). Every new post should match its structure, tone and visual patterns. When in doubt, open it and copy what it does.
 
 ## How the site works
 
