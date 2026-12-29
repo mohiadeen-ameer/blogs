@@ -31,7 +31,8 @@
       '<p class="lede">' + esc(post.description) + "</p>" +
       '<div class="tags">' + (post.tags || []).map(function (t) {
         return '<a class="tag" href="./?tag=' + encodeURIComponent(t) + '">#' + esc(t) + "</a>";
-      }).join("") + "</div>";
+      }).join("") + "</div>" +
+      (post.cover ? '<img class="post-cover" src="' + esc(post.cover) + '" alt="">' : "");
 
     article.innerHTML = marked.parse(md, { gfm: true });
     enhanceHeadings();

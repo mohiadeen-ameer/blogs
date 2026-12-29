@@ -194,6 +194,8 @@ The script swept **message sizes 100 / 300 / 500 bytes** against **`acks` 0 / 1 
 | 300 B | all | 6 MB/s | — |
 | 500 B | all | 13 MB/s | — |
 
+<figure><img src="posts/img/inside-a-kafka-benchmark/durability.svg" alt="Bar chart: producer throughput falls from 27 MB/s with acks=0 to 17 MB/s with acks=1 and 6 MB/s with acks=all" loading="lazy"><figcaption>Same messages, three acks settings: full durability ran at about a quarter of the speed</figcaption></figure>
+
 ```mermaid
 flowchart TB
   subgraph W["Write path"]
@@ -315,6 +317,11 @@ Three experimental findings (9 brokers, replication factor 3, three availability
 - **`linger.ms` 0 → 5 ms cut producer requests from ~2,800 to ~1,100 and dramatically improved p99.** A tiny artificial delay buys far better batching. Latency tuning is not always "send sooner."
 - **90 → 900 producers: median latency +60%, p99 tripled.** More producers meant worse per-producer batching, request bursts, brokers at ~100% CPU. Fixes: better batching per producer, a fan-in proxy, or more brokers.
 - **All consumers in a group send offset commits and heartbeats to one coordinator broker.** More consumers plus a short commit interval quietly loads that one broker.
+
+<div class="fig-pair">
+<figure><img src="posts/img/inside-a-kafka-benchmark/linger.svg" alt="Bar chart: linger.ms 5 cut producer requests from about 2,800 to about 1,100" loading="lazy"><figcaption>Waiting 5 ms more than halved the request count</figcaption></figure>
+<figure><img src="posts/img/inside-a-kafka-benchmark/producers.svg" alt="Bar chart: going from 90 to 900 producers raised median latency 1.6 times and p99 latency 3 times" loading="lazy"><figcaption>Ten times the producers, three times the p99</figcaption></figure>
+</div>
 
 ```mermaid
 flowchart TB

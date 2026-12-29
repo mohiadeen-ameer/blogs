@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 431" font-family="Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
+<rect width="600" height="431" fill="#12142a"/>
+<text x="32" y="51" font-size="25" font-weight="700" fill="#eef0fa">linger.ms: 0 → 5 ms</text>
+<text x="32" y="80" font-size="17" fill="#8a8fa8">Producer requests sent, same workload</text>
+<text x="179" y="206" text-anchor="end" font-size="20" fill="#c9ccdf" font-family="ui-monospace,Menlo,monospace">linger=0</text><rect x="195" y="183" width="256" height="34" rx="7" fill="#ffffff" fill-opacity=".04"/><rect x="195" y="183" width="256" height="34" rx="7" fill="#f59e0b"/><text x="463" y="207" font-size="21" font-weight="700" fill="#eef0fa">~2,800</text><text x="179" y="272" text-anchor="end" font-size="20" fill="#c9ccdf" font-family="ui-monospace,Menlo,monospace">linger=5</text><rect x="195" y="249" width="256" height="34" rx="7" fill="#ffffff" fill-opacity=".04"/><rect x="195" y="249" width="101" height="34" rx="7" fill="#2dd4bf"/><text x="308" y="273" font-size="21" font-weight="700" fill="#eef0fa">~1,100</text>
+<text x="32" y="406" font-size="15" fill="#8a8fa8">Fewer, fuller batches. p99 latency improved dramatically.</text>
+</svg>

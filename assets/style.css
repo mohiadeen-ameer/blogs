@@ -379,6 +379,16 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .prose .fig-pair figure { margin: 0; }
 @media (max-width: 640px) { .prose .fig-pair { grid-template-columns: 1fr; } }
 
+/* Cover images: optional "cover" in posts.json, on post cards and at the top of a post */
+.card .card-cover { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
+.card.has-cover:not(.featured) { display: grid; grid-template-columns: minmax(0, 1fr) 300px; column-gap: 26px; align-content: start; }
+.card.has-cover:not(.featured) > :not(.card-cover) { grid-column: 1; }
+.card.has-cover:not(.featured) .card-cover { grid-column: 2; grid-row: 1 / span 5; align-self: center; }
+@media (max-width: 760px) {
+  .card.has-cover:not(.featured) { display: flex; }
+}
+.post-head .post-cover { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; object-fit: cover; margin-top: 26px; border-radius: 16px; border: 1px solid var(--line); box-shadow: var(--shadow); }
+
 
 /* About page refinement */
 .about { max-width: 1180px; grid-template-columns: 248px minmax(0, 1fr); gap: clamp(38px, 6vw, 88px); padding-top: clamp(42px, 6vw, 76px); }

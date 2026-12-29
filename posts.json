@@ -13,7 +13,8 @@
       "interview"
     ],
     "readTime": "18 min",
-    "difficulty": "advanced"
+    "difficulty": "advanced",
+    "cover": "posts/img/inside-a-kafka-benchmark/cover.svg"
   },
   {
     "slug": "kafka-performance-playbook",
