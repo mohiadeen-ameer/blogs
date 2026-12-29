@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=24">
+<link rel="stylesheet" href="assets/style.css?v=25">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=3">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=3">
 <link rel="shortcut icon" href="favicon.ico?v=3">
@@ -72,8 +72,8 @@
 
   function card(p, featured) {
     var isNew = (Date.now() - new Date(p.date + "T00:00:00")) / 864e5 < 14;
-    return '<a class="card' + (featured ? " featured" : "") + (p.cover ? " has-cover" : "") + '" href="post.html?p=' + encodeURIComponent(p.slug) + '">' +
-      (p.cover ? '<img class="card-cover" src="' + esc(p.cover) + '" alt="" loading="lazy">' : "") +
+    return '<a class="card' + (featured ? " featured" : "") + (p.thumb ? " has-thumb" : "") + '" href="post.html?p=' + encodeURIComponent(p.slug) + '">' +
+      (p.thumb ? '<img class="card-thumb" src="' + esc(p.thumb) + '" alt="" width="120" height="120" loading="lazy">' : "") +
       '<div class="card-meta">' + (isNew ? '<span class="new-pill">NEW</span>' : "") +
         "<span>" + formatDate(p.date) + "</span>" +
         (p.readTime ? "<span>·</span><span>" + esc(p.readTime) + " read</span>" : "") +

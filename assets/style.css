@@ -379,13 +379,16 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .prose .fig-pair figure { margin: 0; }
 @media (max-width: 640px) { .prose .fig-pair { grid-template-columns: 1fr; } }
 
-/* Cover images: optional "cover" in posts.json, on post cards and at the top of a post */
-.card .card-cover { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
-.card.has-cover:not(.featured) { display: grid; grid-template-columns: minmax(0, 1fr) 300px; column-gap: 26px; align-content: start; }
-.card.has-cover:not(.featured) > :not(.card-cover) { grid-column: 1; }
-.card.has-cover:not(.featured) .card-cover { grid-column: 2; grid-row: 1 / span 5; align-self: center; }
-@media (max-width: 760px) {
-  .card.has-cover:not(.featured) { display: flex; }
+/* Post images: optional "cover" (banner at the top of a post) and "thumb" (small square on post cards) in posts.json */
+.post-head .post-cover { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; object-fit: cover; margin-top: 26px; border-radius: 16px; border: 1px solid var(--line); box-shadow: var(--shadow); }
+.card.has-thumb { display: grid; grid-template-columns: minmax(0, 1fr) 120px; column-gap: 26px; align-content: start; }
+.card.has-thumb > :not(.card-thumb) { grid-column: 1; }
+.card.has-thumb .card-thumb { grid-column: 2; grid-row: 1 / span 4; align-self: start; width: 120px; height: 120px; border-radius: 16px; border: 1px solid var(--line); }
+.card.has-thumb > .card-foot { grid-column: 1 / -1; }
+@media (max-width: 640px) {
+  .card.has-thumb { grid-template-columns: minmax(0, 1fr) 72px; column-gap: 16px; }
+  .card.has-thumb .card-thumb { width: 72px; height: 72px; border-radius: 12px; grid-row: 1 / span 2; }
+  .card.has-thumb > .card-subtitle, .card.has-thumb > .card-desc { grid-column: 1 / -1; }
 }
 .post-head .post-cover { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; object-fit: cover; margin-top: 26px; border-radius: 16px; border: 1px solid var(--line); box-shadow: var(--shadow); }
 
