@@ -1,5 +1,8 @@
 {
   "private": true,
   "description": "Logos for tools/post_images.py",
-  "dependencies": { "simple-icons": "^16.0.0" }
+  "dependencies": {
+    "roughjs": "^4.6.6",
+    "simple-icons": "^16.0.0"
+  }
 }

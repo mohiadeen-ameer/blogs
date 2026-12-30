@@ -137,6 +137,42 @@ def cover(spec, out):
     open(out, "w").write(svg)
 
 
+# ---------- hand-drawn covers (Excalidraw-like sketch, Virgil font) ----------
+
+def _virgil_subset(text):
+    """Base64 WOFF2 of the Virgil font, cut down to the characters used, for embedding in an SVG."""
+    import base64, io
+    from fontTools import subset
+    from fontTools.ttLib import TTFont
+    f = TTFont(os.path.join(TOOLS, "fonts", "Virgil-Regular.woff2"))
+    sub = subset.Subsetter(subset.Options()); sub.populate(text=text + " "); sub.subset(f)
+    f.flavor = "woff2"; buf = io.BytesIO(); f.save(buf)
+    return base64.b64encode(buf.getvalue()).decode()
+
+
+def sketch_cover(spec, out):
+    """spec["sketch"]: {"shapes": [...], "labels": [(x, y, text, size, color), ...]} drawn on the right of the banner.
+    Shapes: rect {x,y,w,h,fill}, cylinder {x,y,w,h,fill}, arrow {points:[[x,y],...], dash?}. Colors from the diagram palette."""
+    W, H = 1200, 400
+    a1, a2 = spec["accent"]
+    sk = spec["sketch"]
+    shapes = subprocess.check_output(["node", os.path.join(TOOLS, "sketch.js")], input=json.dumps({"seed": sk.get("seed", 7), "shapes": sk["shapes"]}), text=True)
+    texts = [spec["title"], spec["subtitle"]] + [l[2] for l in sk["labels"]]
+    font = _virgil_subset("".join(texts))
+    labels = []
+    for (x, y, t, size, color) in sk["labels"]:
+        for k, line in enumerate(t.split("\n")):
+            labels.append(f'<text x="{x}" y="{y + k * size * 1.15:.0f}" text-anchor="middle" font-size="{size}" fill="{color}">{escape(line)}</text>')
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}">'
+           f'<style>@font-face{{font-family:V;src:url(data:font/woff2;base64,{font}) format("woff2")}}text{{font-family:V,"Comic Sans MS",cursive}}</style>'
+           f'{_defs(a1, a2, spec["bg"])}<rect width="{W}" height="{H}" fill="url(#bg)"/><rect width="{W}" height="{H}" fill="url(#glow)"/>'
+           f'<text x="70" y="190" font-size="{spec.get("title_size", 56)}" fill="#f2f3fb">{escape(spec["title"])}</text>'
+           f'<text x="72" y="236" font-size="22" fill="#a9adc6">{escape(spec["subtitle"])}</text>'
+           f'<path d="M72 268 q30 -6 60 0 t60 0" fill="none" stroke="url(#acch)" stroke-width="4" stroke-linecap="round"/>'
+           f'{shapes}{"".join(labels)}</svg>')
+    open(out, "w").write(svg)
+
+
 # ---------- thumbnails: a different picture from the cover ----------
 
 def thumb(spec, out):
@@ -282,6 +318,30 @@ POSTS = {
         "accent": (T, B), "bg": ("#062424", "#0b1533"),
         "logos": [("jenkins", "#ffffff"), ("docker", "#2496ED"), ("kubernetes", "#326CE5"), ("redhatopenshift", "#EE0000")],
         "panel": panel_stat("60+", "legacy Java apps modernized", "~$800 / MONTH SAVED ON DB LICENSING"),
+        "sketch": {
+            "shapes": [
+                {"type": "rect", "x": 560, "y": 62, "w": 170, "h": 78, "fill": "#4f46e5", "stroke": "#a5b4fc"},
+                {"type": "arrow", "points": [[738, 101], [800, 101]]},
+                {"type": "rect", "x": 808, "y": 62, "w": 150, "h": 78, "fill": "#0f766e", "stroke": "#5eead4"},
+                {"type": "arrow", "points": [[966, 101], [1022, 101]]},
+                {"type": "rect", "x": 1030, "y": 62, "w": 120, "h": 78, "fill": "#15803d", "stroke": "#86efac"},
+                {"type": "cylinder", "x": 660, "y": 240, "w": 120, "h": 96, "fill": "#334155", "stroke": "#94a3b8"},
+                {"type": "arrow", "points": [[788, 288], [842, 288]]},
+                {"type": "cylinder", "x": 850, "y": 240, "w": 140, "h": 96, "fill": "#334155", "stroke": "#94a3b8"},
+                {"type": "arrow", "points": [[1090, 148], [1085, 200], [1090, 244]], "dash": [8, 8], "stroke": "#fca5a5"},
+                {"type": "rect", "x": 1010, "y": 252, "w": 160, "h": 72, "fill": "#b45309", "stroke": "#fcd34d"},
+            ],
+            "labels": [
+                (645, 95, "WebSphere\n→ Liberty", 22, "#fff"),
+                (883, 95, "Docker +\nJenkins", 22, "#fff"),
+                (1090, 108, "AKS", 26, "#fff"),
+                (720, 300, "MSSQL", 22, "#fff"),
+                (920, 300, "PostgreSQL", 22, "#fff"),
+                (815, 274, "migrate", 16, "#cbd5e1"),
+                (1090, 282, "on-prem\nOpenShift", 20, "#fff"),
+                (1150, 206, "1 app", 16, "#fca5a5"),
+            ],
+        },
         "thumb": {"kind": "path", "logos": [("docker", "#2496ED"), ("kubernetes", "#326CE5")], "caption": "60+ apps"},
         "charts": {
             "chatty": {"title": "Why chatty apps hurt in the cloud", "sub": "Extra time per page when each database round trip gets 20 ms slower",
@@ -295,7 +355,7 @@ POSTS = {
 def make(slug):
     spec = POSTS[slug]
     d = os.path.join(ROOT, "posts", "img", slug); os.makedirs(d, exist_ok=True)
-    cover(spec, os.path.join(d, "cover.svg"))
+    (sketch_cover if spec.get("sketch") else cover)(spec, os.path.join(d, "cover.svg"))
     thumb(spec, os.path.join(d, "thumb.svg"))
     for name, c in spec.get("charts", {}).items():
         hbar_chart(c, os.path.join(d, name + ".svg"))
