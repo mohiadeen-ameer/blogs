@@ -59,6 +59,10 @@ Every great journey starts with a single `pom.xml`.
 Our builds could charitably be called "artisanal": custom scripts, JARs dropped into `/lib` by hand, and tribal knowledge that lived in exactly one senior developer's head. We moved every app to **Maven**, committed it to **Git**, and built **one reusable Jenkins pipeline** that any app could plug into:
 
 ```mermaid
+---
+config:
+  look: handDrawn
+---
 flowchart TB
   subgraph BUILD["Build & check (every commit)"]
     direction LR
@@ -288,6 +292,10 @@ Most of the apps were happy in AKS. One was not. It was built for **intranet** u
 After the move to AKS, every request from those users had to cross from the corporate network into Azure and back. Users noticed. Pages that felt instant now lagged, and when you use an app dozens of times a day, small delays add up to a miserable experience.
 
 ```mermaid
+---
+config:
+  look: handDrawn
+---
 flowchart TB
   subgraph Before["Before: everything on-prem"]
     direction LR
@@ -361,6 +369,10 @@ Most migration posts show the shiny cluster and skip the plumbing that keeps it 
 The Jenkins pipeline from Phase 1 grew container stages:
 
 ```mermaid
+---
+config:
+  look: handDrawn
+---
 flowchart TB
   subgraph CI["Every pull request"]
     direction LR

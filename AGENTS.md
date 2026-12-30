@@ -34,6 +34,7 @@ Instructions for AI agents and anyone else adding posts or pages to **Tech Blogs
 - Add `"draft": true` to hide a post until it's ready.
 - Estimate `readTime` at about 220 words per minute, counting diagrams and code as reading time.
 - `cover` and `thumb` are required for every published post. See **Post images** below.
+- After adding a post, publishing a draft or changing a post, run `python3 tools/make_sitemap.py` and commit the updated `sitemap.xml`, so Google finds the post. Drafts are left out automatically.
 
 ### 2. Post structure (copy this order)
 
@@ -112,6 +113,14 @@ Rules:
   ```
 - Highlight a problem path with `linkStyle <n> stroke:#f87171,stroke-width:3px,color:#f87171`.
 - Keep labels short (1–4 words). Put the explanation in the text, not the box.
+- **Hand-drawn (sketch) look for some diagrams.** Architecture and flow diagrams can use a whiteboard-sketch style, drawn in the Virgil handwriting font with the same colors. Add this front matter as the first lines inside the ```` ```mermaid ```` block:
+  ```
+  ---
+  config:
+    look: handDrawn
+  ---
+  ```
+  Use it for a few diagrams per post (big-picture architecture, before/after, pipelines), not all of them, and keep detailed or text-heavy diagrams in the normal style.
 
 ### 6. Writing style
 
@@ -133,6 +142,7 @@ Rules:
 ## Before you finish
 
 - **Check it visually.** Render the post in a browser at desktop width (~1280px) and phone width (~390px), and look at every diagram. Labels must not be clipped and text must be readable.
+- **Check the sitemap.** `sitemap.xml` lists the new post (run `python3 tools/make_sitemap.py`).
 - **Check the images.** The post has a `cover` and a `thumb` in `posts.json`, neither is used by another post, and the thumbnail looks right on the post list at both widths.
 - Check light and dark mode if you touched CSS.
 
