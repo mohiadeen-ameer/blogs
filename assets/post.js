@@ -156,7 +156,7 @@
     if (!mermaidReady) {
       mermaidReady = new Promise(function (resolve, reject) {
         var s = document.createElement("script");
-        s.src = "https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js";
+        s.src = "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js";
         s.onload = resolve; s.onerror = reject;
         document.head.appendChild(s);
       });
@@ -175,9 +175,9 @@
     Promise.all([loadMermaid(), fontsReady]).then(function () {
       var dark = isDark();
       mermaid.initialize({
-        startOnLoad: false, theme: "base", securityLevel: "strict", handDrawnSeed: 7,
+        startOnLoad: false, theme: "base", securityLevel: "strict",
         fontFamily: "Inter, sans-serif", fontSize: 16,
-        flowchart: { curve: "basis", padding: 14, htmlLabels: true, wrappingWidth: 600 },
+        flowchart: { curve: "basis", padding: 14, htmlLabels: true },
         themeVariables: dark ? {
           background: "#12152a", primaryColor: "#1d2148", primaryTextColor: "#eef0fa",
           primaryBorderColor: "#8b85ff", secondaryColor: "#0f2a2e", secondaryBorderColor: "#2dd4bf",
@@ -196,24 +196,12 @@
           signalTextColor: "#0f1222", noteBkgColor: "#fff7e6", noteTextColor: "#0f1222", noteBorderColor: "#d97706"
         }
       });
-      // Diagrams with "look: handDrawn" in their front matter are drawn as sketches in the Virgil font.
-      // They render one at a time because the font is a global Mermaid setting.
-      var base = mermaid.mermaidAPI.getConfig();
-      var chain = Promise.resolve();
       figs.forEach(function (fig) {
-        var src = fig.getAttribute("data-src");
-        var sketch = /look:\s*handDrawn/.test(src);
-        fig.classList.toggle("sketch", sketch);
-        chain = chain.then(function () {
-          return (sketch && document.fonts ? document.fonts.load("16px Virgil") : Promise.resolve()).catch(function () {});
-        }).then(function () {
-          var font = sketch ? "Virgil, Inter, sans-serif" : "Inter, sans-serif";
-          mermaid.initialize(Object.assign({}, base, { fontFamily: font, themeVariables: Object.assign({}, base.themeVariables, { fontFamily: font }) }));
-          return mermaid.render("dg" + (++diagramSeq), src);
-        }).then(function (r) {
+        var id = "dg" + (++diagramSeq);
+        mermaid.render(id, fig.getAttribute("data-src")).then(function (r) {
           fig.innerHTML = r.svg;
         }).catch(function () {
-          fig.innerHTML = '<pre class="diagram-error">' + esc(src) + "</pre>";
+          fig.innerHTML = '<pre class="diagram-error">' + esc(fig.getAttribute("data-src")) + "</pre>";
         });
       });
     }).catch(function () {});

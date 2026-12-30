@@ -113,14 +113,6 @@ Rules:
   ```
 - Highlight a problem path with `linkStyle <n> stroke:#f87171,stroke-width:3px,color:#f87171`.
 - Keep labels short (1–4 words). Put the explanation in the text, not the box.
-- **Hand-drawn (sketch) look for some diagrams.** Architecture and flow diagrams can use a whiteboard-sketch style, drawn in the Virgil handwriting font with the same colors. Add this front matter as the first lines inside the ```` ```mermaid ```` block:
-  ```
-  ---
-  config:
-    look: handDrawn
-  ---
-  ```
-  Use it for a few diagrams per post (big-picture architecture, before/after, pipelines), not all of them, and keep detailed or text-heavy diagrams in the normal style.
 
 ### 6. Writing style
 

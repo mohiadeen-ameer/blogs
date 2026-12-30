@@ -379,12 +379,6 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .prose .fig-pair figure { margin: 0; }
 @media (max-width: 640px) { .prose .fig-pair { grid-template-columns: 1fr; } }
 
-/* Hand-drawn diagrams: a mermaid block with "look: handDrawn" in its front matter */
-@font-face { font-family: "Virgil"; src: url("fonts/Virgil-Regular.woff2") format("woff2"); font-display: swap; }
-/* Mermaid fills sketch shapes with spaced scribble strokes; widen them into a solid marker-style fill */
-.prose figure.diagram.sketch g.rough-node path[stroke-width="4"] { stroke-width: 7.5px; }
-.prose figure.diagram.sketch g.cluster path[stroke-width="3"] { stroke-width: 9px; }
-
 /* Post images: optional "cover" (banner at the top of a post) and "thumb" (small square on post cards) in posts.json */
 .post-head .post-cover { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; object-fit: cover; margin-top: 26px; border-radius: 16px; border: 1px solid var(--line); box-shadow: var(--shadow); }
 .card.has-thumb { display: grid; grid-template-columns: minmax(0, 1fr) 120px; column-gap: 26px; align-content: start; }
