@@ -1,16 +1,16 @@
-I keep a notes file for every serious migration story I study, and this one earned a full playbook. A large SaaS team published how it is moving roughly fifty PostgreSQL databases from Amazon RDS to CloudNativePG, and I read it the way I read a design review: **what did they prove, what did they deliberately leave unknown, and what would I add before trusting the same plan with my own databases?**
+Moving PostgreSQL off RDS onto CloudNativePG is the kind of project that looks like a data-copy problem and turns out to be an operations problem. The copy is the easy part to describe. The hard part is everything around it: failover you have actually timed, restores you have actually rehearsed, WAL that fills disks at the worst moment, sequences that collide during cutover, and CDC slots that do not survive the first failover after the move. **This is the playbook I would run, end to end, before trusting a fleet of databases to that move.**
 
-If I had to sum up the work in one sentence: **do not try to remove every unknown before a database migration; order the work so the worst case at each step is survivable.**
+If I had to sum it up in one sentence: **do not try to remove every unknown before a database migration; order the work so the worst case at each step is survivable.**
 
 <div class="stat-strip">
-  <div><b>~50</b><span>databases in the source fleet</span></div>
-  <div><b>26</b><span>migrated when published</span></div>
-  <div><b>17 TB</b><span>data moved, source-reported</span></div>
-  <div><b>&lt;20 s</b><span>typical both-write window</span></div>
+  <div><b>5</b><span>phases, in risk order</span></div>
+  <div><b>2</b><span>hops, one new system at a time</span></div>
+  <div><b>&lt;20 s</b><span>both-write window to aim for</span></div>
+  <div><b>1</b><span>query before promoting a former primary</span></div>
 </div>
 
 > [!NOTE]
-> Those numbers are from the source team's published account, linked at the end. They are not my production numbers. This post is my study notes: the source lessons in my own words, plus the checks I would add from PostgreSQL, Kubernetes, and CDC work.
+> I built this playbook from a published large-scale migration account, linked at the end, plus my own CloudNativePG and Debezium failover testing. Where a number comes from that account, I say so. The checks marked "what I would add" are mine.
 
 ## The journey at a glance
 
@@ -51,7 +51,7 @@ flowchart TB
 
 ## Where we started
 
-The source fleet was not one database. It was dozens of RDS instances, about half at terabyte scale, serving different products with different traffic shapes. The destination was CloudNativePG on Kubernetes in a different cloud. So the migration had two independent risks stacked on top of each other: **a cross-cloud data move** and **a new database platform the team had to operate for years**.
+A real fleet is not one database. It is many RDS instances, some at terabyte scale, serving different products with different traffic shapes. The destination is CloudNativePG on Kubernetes, often in a different cloud. So the migration had two independent risks stacked on top of each other: **a cross-cloud data move** and **a new database platform the team had to operate for years**.
 
 Most migration plans start with the data move because it feels like the project. The better order is the reverse. If the target platform turns out to be painful to operate, every hour spent perfecting replication is wasted. Worse, you discover it after the data has moved, when retreat is expensive.
 
@@ -239,7 +239,7 @@ The both-write window is where three quiet details decide whether the trade stay
 
 ## Phase 5: Tier the fleet and learn in production order
 
-Fifty databases are not fifty copies of one problem. Data size drives COPY time and source IOPS. Index size drives target CPU and WAL. Source write rate decides whether apply can ever catch up. The source team drilled with different shapes, formed a theory of which dimension breaks what, then migrated quiet databases first and refined the theory with each one.
+A fleet of databases is not many copies of one problem. Data size drives COPY time and source IOPS. Index size drives target CPU and WAL. Source write rate decides whether apply can ever catch up. The source team drilled with different shapes, formed a theory of which dimension breaks what, then migrated quiet databases first and refined the theory with each one.
 
 That loop found things no drill could: an application path issuing huge transactions that made conflict resolution far riskier, which became a new tiering criterion. **Production is the only environment that contains all the unknowns.** The skill is arranging to meet them on databases where meeting them is cheap.
 
@@ -269,7 +269,7 @@ Row counts are necessary and nowhere near sufficient. Before retiring a source I
 
 **Observability.** Replication lag, slot retained WAL, apply errors, WAL disk headroom, checkpoint pressure, pooler saturation, and failover events need dashboards and alerts before the first production database moves, not after. The source team consciously deferred monitoring during exploration, which was right for that phase, and the deferral had an expiry date: production.
 
-**Fleet operations.** Fifty clusters need templates, GitOps-managed configuration, version policy, and an upgrade cadence that does not depend on heroics. Decide how configuration drift is detected, how a bad operator version is rolled back fleet-wide, and how many clusters may upgrade at once.
+**Fleet operations.** A fleet of clusters needs templates, GitOps-managed configuration, version policy, and an upgrade cadence that does not depend on heroics. Decide how configuration drift is detected, how a bad operator version is rolled back fleet-wide, and how many clusters may upgrade at once.
 
 **Security.** TLS everywhere including replication connections, secret rotation that applications survive, network policy that limits who can reach the database port, audit logging, and backup encryption with keys whose loss you have considered. Managed services made several of these defaults; self-hosting makes them decisions.
 

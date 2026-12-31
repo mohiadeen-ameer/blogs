@@ -3,7 +3,7 @@
     "slug": "rds-to-cloudnativepg-playbook",
     "title": "RDS to CloudNativePG: A Migration Playbook for Planning the Worst Case",
     "date": "2026-12-30",
-    "description": "My study notes from a published fifty-database RDS to CloudNativePG migration, rebuilt as a playbook: prove the platform before the road, move data in two hops, trade consistency only where the write shape allows it, and the checks I would add for WAL, sequences, rollback and CDC slots.",
+    "description": "The playbook I would run to move PostgreSQL from RDS to CloudNativePG: prove the platform before the road, move data in two hops, trade consistency only where the write shape allows it, and the checks that matter for WAL, sequences, rollback and CDC slots.",
     "tags": [
       "postgresql",
       "cloudnativepg",
