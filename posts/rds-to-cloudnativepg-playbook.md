@@ -411,3 +411,6 @@ Prove you can operate CloudNativePG before moving data. Prove performance with r
 </details>
 
 This is the migration playbook I want beside me the next time a database has to move. The source account is [Migrating About 50 Postgres Databases from RDS to CloudNativePG](https://getstream.io/blog/rds-to-cloudnativepg-migration/), and the CloudNativePG documentation on [logical decoding slot synchronization](https://cloudnative-pg.io/docs/1.31/replication/#logical-decoding-slot-synchronization) covers the slot behavior I tested. If you have run a move like this, I would like to compare notes on LinkedIn: what was your both-write window, and what did you guard?
+
+
+*Banner photo: [Elephant Herd](https://commons.wikimedia.org/wiki/File:Elephant_Herd_(118518279).jpeg) by Rohit Varma, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), cropped and duotone-treated.*
