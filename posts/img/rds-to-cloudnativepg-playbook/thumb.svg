@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" font-family="Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1530"/><stop offset="1" stop-color="#08261b"/></linearGradient>
+<marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4ade80"/></marker></defs>
+<rect width="240" height="240" fill="url(#bg)"/>
+<g><ellipse cx="60.0" cy="66" rx="32.0" ry="16" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+<path d="M28 66 V120 A32.0 16 0 0 0 92 120 V66" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+<ellipse cx="60.0" cy="120" rx="32.0" ry="16" fill="none" stroke="#38bdf8" stroke-width="2"/>
+<path d="M28 93.0 A32.0 16 0 0 0 92 93.0" fill="none" stroke="#38bdf8" stroke-opacity=".45" stroke-width="2"/>
+<text x="60.0" y="162" text-anchor="middle" font-size="21" font-weight="700" fill="#f8fafc">RDS</text>
+<text x="60.0" y="188" text-anchor="middle" font-size="15" fill="#94a3b8"></text></g>
+<path d="M104 93 H132" stroke="#4ade80" stroke-width="4" marker-end="url(#arr)"/>
+<g><ellipse cx="179.0" cy="52" rx="33.0" ry="16" fill="#052e22" stroke="#4ade80" stroke-width="2"/>
+<path d="M146 52 V106 A33.0 16 0 0 0 212 106 V52" fill="#052e22" stroke="#4ade80" stroke-width="2"/>
+<ellipse cx="179.0" cy="106" rx="33.0" ry="16" fill="none" stroke="#4ade80" stroke-width="2"/>
+<path d="M146 79.0 A33.0 16 0 0 0 212 79.0" fill="none" stroke="#4ade80" stroke-opacity=".45" stroke-width="2"/>
+<text x="179.0" y="148" text-anchor="middle" font-size="21" font-weight="700" fill="#f8fafc">CNPG</text>
+<text x="179.0" y="174" text-anchor="middle" font-size="15" fill="#94a3b8"></text></g>
+<g><ellipse cx="158.0" cy="150" rx="26.0" ry="16" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+<path d="M132 150 V186 A26.0 16 0 0 0 184 186 V150" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+<ellipse cx="158.0" cy="186" rx="26.0" ry="16" fill="none" stroke="#64748b" stroke-width="2"/>
+<path d="M132 168.0 A26.0 16 0 0 0 184 168.0" fill="none" stroke="#64748b" stroke-opacity=".45" stroke-width="2"/>
+<text x="158.0" y="228" text-anchor="middle" font-size="21" font-weight="700" fill="#f8fafc"></text>
+<text x="158.0" y="254" text-anchor="middle" font-size="15" fill="#94a3b8"></text></g>
+<g><ellipse cx="212.0" cy="150" rx="20.0" ry="16" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+<path d="M192 150 V186 A20.0 16 0 0 0 232 186 V150" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+<ellipse cx="212.0" cy="186" rx="20.0" ry="16" fill="none" stroke="#64748b" stroke-width="2"/>
+<path d="M192 168.0 A20.0 16 0 0 0 232 168.0" fill="none" stroke="#64748b" stroke-opacity=".45" stroke-width="2"/>
+<text x="212.0" y="228" text-anchor="middle" font-size="21" font-weight="700" fill="#f8fafc"></text>
+<text x="212.0" y="254" text-anchor="middle" font-size="15" fill="#94a3b8"></text></g>
+<text x="120" y="222" text-anchor="middle" font-size="15" font-weight="700" letter-spacing="2" fill="#94a3b8">MIGRATION</text>
+</svg>

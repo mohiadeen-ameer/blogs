@@ -12,8 +12,10 @@
       "debezium",
       "database"
     ],
-    "readTime": "19 min",
-    "difficulty": "advanced"
+    "readTime": "21 min",
+    "difficulty": "advanced",
+    "cover": "posts/img/rds-to-cloudnativepg-playbook/cover.svg",
+    "thumb": "posts/img/rds-to-cloudnativepg-playbook/thumb.svg"
   },
   {
     "slug": "inside-a-kafka-benchmark",

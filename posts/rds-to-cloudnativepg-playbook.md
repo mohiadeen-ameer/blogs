@@ -68,6 +68,28 @@ The most useful idea in the source account is not a tool. It is a stopping rule 
 - If no, reshape the plan until the answer becomes yes.
 - If reshaping is impossible, explore that one unknown first, and stop exploring as soon as the worst case is survivable.
 
+
+```mermaid
+flowchart TB
+  A([Name the unknown]) --> B([If it fails, are we fine?])
+  B --> C[Yes: proceed, learn cheap]
+  B --> D[No: reshape the plan]
+  D --> E([Survivable now?])
+  E --> C
+  E --> F[Explore only this unknown]
+  F --> C
+  class A,B build
+  class C good
+  class D,E sec
+  class F store
+  classDef build fill:#4f46e5,stroke:#a5b4fc,color:#fff
+  classDef ship fill:#0f766e,stroke:#5eead4,color:#fff
+  classDef sec fill:#b45309,stroke:#fcd34d,color:#fff
+  classDef store fill:#334155,stroke:#94a3b8,color:#fff
+  classDef good fill:#15803d,stroke:#86efac,color:#fff
+  classDef bad fill:#b91c1c,stroke:#fca5a5,color:#fff
+```
+
 Notice what this rule does to meetings. It kills the two common failure modes of migration planning: the team that studies forever because something might go wrong, and the team that waves every risk away because the demo worked. Both are really arguments about feelings. The rule turns them into an engineering question with a finish line.
 
 It also explains why the plan looks conservative in some places and aggressive in others. That is not inconsistency. That is risk placed where it can be afforded.
@@ -139,6 +161,9 @@ For databases the drivers are predictable: compute nodes, storage capacity, prov
 - **The migration itself.** Dual-running both platforms for months, data-transfer charges, and the engineering time of every team whose database moves.
 - **Exit cost.** What would it take to move back or move on? A platform decision with no exit is a different decision.
 
+> [!WARNING]
+> Distrust any cost comparison that prices one managed instance against one self-hosted node. A three-instance cluster needs three nodes across zones, backup storage, and the humans on call. If the spreadsheet has one node in it, the savings are invented.
+
 > [!TIP]
 > The best design is sometimes the one you never build. Ruling out read replicas early, because the cache already served the reads and every replica still had to survive promotion, removed a whole family of unknowns. Every option you decline is risk you do not have to manage.
 
@@ -154,6 +179,31 @@ With the target proven, the data move itself has a standard shape:
 The source team split this into two hops: RDS to the destination cloud's managed PostgreSQL first, then to CloudNativePG. That looks like extra work until you see what it buys. The first hop isolates the cross-cloud problem. The second isolates the new-platform problem. When something broke, they knew which half of the world it belonged to.
 
 That is the general principle: **never let two new systems fail at the same time if you can sequence them.** One new variable per step is slower on a whiteboard and faster in production.
+
+```mermaid
+flowchart TB
+  subgraph H1["Hop 1 · Cross-cloud only"]
+    direction LR
+    A[RDS source] --> B[COPY + logical sync]
+    B --> C[Managed Postgres, target cloud]
+  end
+  subgraph H2["Hop 2 · New platform only"]
+    direction LR
+    D[Managed Postgres] --> E[COPY + logical sync]
+    E --> F[CloudNativePG cluster]
+  end
+  H1 --> H2
+  class A,C,D store
+  class B,E sec
+  class F good
+  classDef build fill:#4f46e5,stroke:#a5b4fc,color:#fff
+  classDef ship fill:#0f766e,stroke:#5eead4,color:#fff
+  classDef sec fill:#b45309,stroke:#fcd34d,color:#fff
+  classDef store fill:#334155,stroke:#94a3b8,color:#fff
+  classDef good fill:#15803d,stroke:#86efac,color:#fff
+  classDef bad fill:#b91c1c,stroke:#fca5a5,color:#fff
+```
+
 
 ### Preflight: the unglamorous checklist
 
@@ -174,6 +224,34 @@ Before the first COPY, I want a per-database inventory. Most migration surprises
 The best war story in the source account is about WAL, the write-ahead log. During COPY, the target generates WAL far faster than replicas and backup archiving can consume it. The WAL volume filled and the cluster crashed. Reducing to one instance with archiving off only moved the bottleneck: the archive step still ran per segment even when it sent data nowhere, capping WAL recycling while index builds generated more.
 
 The fix was unglamorous: give the WAL disk far more room during migration than serving ever needs.
+
+
+```mermaid
+flowchart TB
+  subgraph W1["WAL producers"]
+    direction LR
+    A[Bulk COPY] --> D[WAL volume]
+    B[Index builds] --> D
+    C[Catch-up apply] --> D
+  end
+  subgraph W2["WAL consumers"]
+    direction LR
+    D --> E[Replica replay]
+    D --> F[Archive to object storage]
+    D --> G[Recycling]
+  end
+  D --> H([Disk full: cluster crash])
+  class A,B,C build
+  class D sec
+  class E,F,G ship
+  class H bad
+  classDef build fill:#4f46e5,stroke:#a5b4fc,color:#fff
+  classDef ship fill:#0f766e,stroke:#5eead4,color:#fff
+  classDef sec fill:#b45309,stroke:#fcd34d,color:#fff
+  classDef store fill:#334155,stroke:#94a3b8,color:#fff
+  classDef good fill:#15803d,stroke:#86efac,color:#fff
+  classDef bad fill:#b91c1c,stroke:#fca5a5,color:#fff
+```
 
 Generalize that. **Migration-shaped load is not serving-shaped load.** Bulk copy, index builds, and catch-up apply all stress different resources than steady-state traffic. Size the target for the migration, then shrink it for serving, and rehearse the shrink as its own operation.
 
@@ -261,6 +339,27 @@ My tiering scorecard for each database:
 
 Every cutover plan says "roll back if needed." Fewer say when rollback stops being possible. Once the target accepts writes the source never sees, going back means reconciling two diverging databases, which is a second migration under incident pressure. Name the point of no return in the runbook, put a clock on the validation window before it, and rehearse the rollback that exists before that point. After it, the honest plan is fix-forward, and everyone should know that before the flip.
 
+
+```mermaid
+flowchart TB
+  A[Sync catching up] --> B[Cutover flip]
+  B --> C[Validation window]
+  C --> D([Point of no return])
+  D --> E[Fix forward only]
+  C -. on failure .-> R[Roll back to source]
+  class A,B build
+  class C sec
+  class D bad
+  class E store
+  class R good
+  classDef build fill:#4f46e5,stroke:#a5b4fc,color:#fff
+  classDef ship fill:#0f766e,stroke:#5eead4,color:#fff
+  classDef sec fill:#b45309,stroke:#fcd34d,color:#fff
+  classDef store fill:#334155,stroke:#94a3b8,color:#fff
+  classDef good fill:#15803d,stroke:#86efac,color:#fff
+  classDef bad fill:#b91c1c,stroke:#fca5a5,color:#fff
+```
+
 ### Validation that means something
 
 Row counts are necessary and nowhere near sufficient. Before retiring a source I want: per-table counts, checksum or hash sampling on critical tables, sequence values compared, foreign-key integrity verified, top application queries returning equal results on both sides, and error-rate and latency dashboards compared against the pre-migration baseline. Equality checks on guarded tables are what turned the both-write trade from a hope into evidence.
@@ -269,9 +368,13 @@ Row counts are necessary and nowhere near sufficient. Before retiring a source I
 
 **Observability.** Replication lag, slot retained WAL, apply errors, WAL disk headroom, checkpoint pressure, pooler saturation, and failover events need dashboards and alerts before the first production database moves, not after. The source team consciously deferred monitoring during exploration, which was right for that phase, and the deferral had an expiry date: production.
 
+**Topology.** Enforce pod anti-affinity and topology spread by zone so replicas never share a zone, let alone a node. A cluster that survives a pod kill but not a zone loss is not highly available; it is highly available on paper.
+
+**Ephemeral databases for CI.** One genuine advantage over RDS: spin up a throwaway cluster per pull request, restore a sanitized dataset from backup, run tests, destroy it on merge. Sanitized is the load-bearing word. Restoring production data into CI copies customer data into your least-controlled environment.
+
 **Fleet operations.** A fleet of clusters needs templates, GitOps-managed configuration, version policy, and an upgrade cadence that does not depend on heroics. Decide how configuration drift is detected, how a bad operator version is rolled back fleet-wide, and how many clusters may upgrade at once.
 
-**Security.** TLS everywhere including replication connections, secret rotation that applications survive, network policy that limits who can reach the database port, audit logging, and backup encryption with keys whose loss you have considered. Managed services made several of these defaults; self-hosting makes them decisions.
+**Security.** TLS everywhere including replication connections, secret rotation that applications survive, network policy that limits who can reach the database port, audit logging, and backup encryption with keys whose loss you have considered. Managed services made several of these defaults; self-hosting makes them decisions. Name the mechanisms: cert-manager for TLS issuance and rotation with `sslmode=verify-full` on clients, and an external secrets operator syncing credentials from the cloud secret manager so no password lives in Git.
 
 **CDC and Debezium.** This is the part closest to my own work, and the part migration stories most often skip. A logical decoding slot does not travel with the data. During migration, downstream consumers either stay on the source until cutover and then swap to a new slot on the target, or they re-snapshot. Either way, plan the consumer's story explicitly: duplicate tolerance, delete handling, and what happens if the target fails over soon after cutover. I tested that last case myself: with slot synchronization on, failing over and then back too quickly lost the Debezium slot every time, and one non-default connector setting turned that into silent skipping. A freshly migrated cluster that fails over in its first week is exactly where that trap lives. The check is one query against `pg_replication_slots` before promoting a former primary again.
 
