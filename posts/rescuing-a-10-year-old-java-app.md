@@ -97,7 +97,7 @@ The app ran in one data center and its database in another. For a page that make
 
 <figure><img src="posts/img/rescuing-a-10-year-old-java-app/wan.svg" alt="Bar chart: 50,000 sequential calls spend about 1.4 hours waiting on a 100 ms WAN and 50 seconds on a 1 ms LAN" loading="lazy"><figcaption>No database work in these numbers, only waiting</figcaption></figure>
 
-We moved the app into the database's data center, and the round trip dropped below a millisecond. For the same problem in reverse, where a cloud migration added a network hop that hadn't been there, see [Journey to Cloud](post.html?p=journey-to-cloud).
+We moved the app into the database's data center, and the round trip dropped below a millisecond. For the same problem in reverse, where a cloud migration added a network hop that hadn't been there, see [Back On-Prem](post.html?p=one-app-back-on-prem).
 
 ### Start the batch when the file arrives
 

@@ -57,7 +57,7 @@
     "slug": "kafka-performance-playbook",
     "title": "Benchmarking Kafka: The Process Behind Tuning Producers, Consumers and Durability",
     "date": "2026-12-24",
-    "description": "I tuned Kafka by folklore until a consumer group froze for a minute during a routine scale-down. This is the benchmarking loop I built instead: goals first, batching and compression at the producer, durability priced honestly, and a baseline I can re-run anytime \u2014 plus the interview answers it produced.",
+    "description": "I tuned Kafka by folklore until a consumer group froze for a minute during a routine scale-down. This is the benchmarking loop I built instead: goals first, batching and compression at the producer, durability priced honestly, and a baseline I can re-run anytime — plus the interview answers it produced.",
     "tags": [
       "kafka",
       "strimzi",
@@ -107,21 +107,38 @@
     "thumb": "posts/img/playwright-container/thumb.svg"
   },
   {
-    "slug": "journey-to-cloud",
-    "title": "Journey to Cloud: Modernizing 60+ Legacy Java Apps, from WebSphere to Kubernetes",
+    "slug": "one-app-back-on-prem",
+    "title": "Back On-Prem: Why One App Left the Cloud",
     "date": "2024-06-15",
-    "description": "Mavenizing 60+ legacy apps, a reusable Jenkins pipeline, WebSphere to Liberty, Docker and AKS, and saving on database licensing. Then one intranet-heavy app hit a latency wall and moved to on-prem OpenShift while the rest stayed in the cloud. Plus what I'd do differently today.",
+    "description": "Almost every app we moved to AKS stayed there. One intranet app got slow, and no code change could fix the distance. Why it happened, how we moved it to OpenShift with few changes, and the questions that would have caught it early.",
+    "tags": [
+      "openshift",
+      "kubernetes",
+      "latency",
+      "migration",
+      "java"
+    ],
+    "readTime": "6 min",
+    "difficulty": "intermediate",
+    "cover": "posts/img/one-app-back-on-prem/cover.svg",
+    "thumb": "posts/img/one-app-back-on-prem/thumb.svg"
+  },
+  {
+    "slug": "journey-to-cloud",
+    "title": "Journey to Cloud: Modernizing 60+ Legacy Java Apps with DevOps and DevSecOps",
+    "date": "2024-06-15",
+    "description": "How we moved 60+ on-prem Java apps toward Azure: Maven and one Jenkins pipeline with security gates, WebSphere to Liberty, Java 8 to 17 to 21 with real test numbers, Docker and AKS, SQL Server to PostgreSQL, and NAS files to ADLS.",
     "tags": [
       "cloud",
+      "devsecops",
       "kubernetes",
-      "migration",
       "java",
-      "liberty",
-      "openshift"
+      "migration",
+      "azure"
     ],
-    "readTime": "16 min",
+    "readTime": "14 min",
     "difficulty": "intermediate",
-    "cover": "posts/img/journey-to-cloud/cover.svg",
+    "cover": "posts/img/journey-to-cloud/cover.svg?v=2",
     "thumb": "posts/img/journey-to-cloud/thumb.svg"
   },
   {

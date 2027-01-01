@@ -1,120 +1,118 @@
-"Modernize or perish" isn't just a slogan. At some companies it's a Monday standup topic. This is the story of how we took **60+ legacy Java applications** from hand-built WAR files on WebSphere to Maven, Jenkins, Open Liberty, Docker and finally **Azure Kubernetes Service (AKS)**. Almost all of them still run in the cloud today. One didn't, and that one taught us the most.
+"Modernize or perish" isn't just a slogan. At some companies it's a Monday standup topic. This is the story of how we took **60+ legacy Java applications** from hand-built WAR files on WebSphere to a proper pipeline, containers and **Azure Kubernetes Service (AKS)**, with security checks built in along the way.
 
 If I had to sum up the work in one sentence: **we Googled a lot of YAML errors.**
 
 <div class="stat-strip">
   <div><b>60+</b><span>legacy apps modernized</span></div>
+  <div><b>Java 8 → 21</b><span>by way of 17</span></div>
   <div><b>~$800</b><span>per month in DB licensing saved</span></div>
-  <div><b>Java 8 → 17</b><span>after leaving WebSphere</span></div>
-  <div><b>1</b><span>app that had to come back on-prem</span></div>
+  <div><b>5</b><span>automated checks before a release</span></div>
 </div>
 
-## The route we planned vs. the route we took
+Moving to the cloud sounds like one job. It was really seven, and the cloud part came late:
 
-Most cloud migration playbooks follow the same five stages. Think of them as the five stages of grief, for infrastructure:
-
-1. **Assess**: "How bad is it, really?"
-2. **Mobilize**: "Okay, it's bad. Let's plan."
-3. **Migrate**: "Why did we agree to this?"
-4. **Modernize**: "Oh wait, this is actually better."
-5. **Optimize**: "We saved *how* much?"
-
-Here's what our journey actually looked like, detours included:
-
-```mermaid
-flowchart TB
-  subgraph R1["1 · Fix the foundations"]
-    direction LR
-    A[Legacy WAR files] --> B[Maven + Jenkins] --> C[WebSphere → Liberty]
-  end
-  subgraph R2["2 · Ship to the cloud"]
-    direction LR
-    D[Docker] --> E[AKS + Helm] --> F[ConfigMaps & Secrets] --> G[MSSQL → PostgreSQL]
-  end
-  R1 --> R2 --> K([3 · Where should each app run?])
-  K -->|almost every app| J[Stay on AKS: hardened & observable]
-  K -->|one intranet-heavy app| H{{Latency!}} -->|pivot| I[On-prem OpenShift]
-  classDef build fill:#4f46e5,stroke:#a5b4fc,color:#fff
-  classDef ship fill:#0f766e,stroke:#5eead4,color:#fff
-  classDef bad fill:#b91c1c,stroke:#fca5a5,color:#fff
-  classDef good fill:#15803d,stroke:#86efac,color:#fff
-  class A,B,C build
-  class D,E,F,G ship
-  class H bad
-  class I,J good
-  classDef q fill:#334155,stroke:#94a3b8,color:#fff
-  class K q
-```
+<figure><img src="posts/img/journey-to-cloud/route.svg" alt="What moved, layer by layer. Build: scripts and JARs to Maven and Git. Release: manual deployments to Jenkins with security gates. App server: WebSphere to Open Liberty. Java: 8 to 17, then 21. Runtime: on-prem servers to Docker on AKS. Database: SQL Server to PostgreSQL. Files: NAS share to Azure Data Lake Storage." loading="lazy"><figcaption>Each row is covered in one of the phases below</figcaption></figure>
 
 ## Where we started
 
-Many of our critical applications were more than a decade old. They had to be available around the clock, and they had **no build tool, no CI/CD, no automated tests and no code scanning**. Deployments failed because of missing runtime components, missing config or missing source. Fixes for performance problems and vulnerable libraries were all manual.
+Many of our critical applications were more than a decade old. They had to be available around the clock, and they had **no build tool, no CI/CD, no automated tests and no code scanning**. Deployments failed because a component, a config file or sometimes the source code itself was missing.
 
-Then came the big library scares (Equifax, Log4j 1.x). Upgrading a dependency across dozens of apps with no build system was slow and painful. That pain is what started the whole journey.
+Then came the big library scares: Equifax, then Log4j 1.x. Upgrading one dependency across dozens of apps with no build system was slow and painful. That pain is what started the whole journey.
 
-## Phase 1: Mavenization and a real pipeline
+## Phase 1: A build we could trust
 
 Every great journey starts with a single `pom.xml`.
 
-Our builds could charitably be called "artisanal": custom scripts, JARs dropped into `/lib` by hand, and tribal knowledge that lived in exactly one senior developer's head. We moved every app to **Maven**, committed it to **Git**, and built **one reusable Jenkins pipeline** that any app could plug into:
-
-```mermaid
-flowchart TB
-  subgraph BUILD["Build & check (every commit)"]
-    direction LR
-    G[Git] --> M[Maven build] --> U[JUnit] --> S[Sonar] --> SEC[Nexus + Whitehat scans]
-  end
-  subgraph REL["Release"]
-    direction LR
-    AR[(Artifactory)] --> AP{Approval} --> UCD[UCD deploy to prod] -. on failure .-> RB[Roll back to last good build]
-  end
-  BUILD --> REL
-  classDef step fill:#4f46e5,stroke:#a5b4fc,color:#fff
-  classDef sec fill:#b45309,stroke:#fcd34d,color:#fff
-  classDef store fill:#334155,stroke:#94a3b8,color:#fff
-  classDef prod fill:#15803d,stroke:#86efac,color:#fff
-  class G,M,U,S step
-  class SEC sec
-  class AR store
-  class AP,UCD prod
-  class RB sec
-```
+Our builds could charitably be called "artisanal": custom scripts, JARs dropped into `/lib` by hand, and knowledge that lived in exactly one senior developer's head. We moved every app to **Maven** and put it in **Git**.
 
 What that gave us:
 
 - **One project layout** everywhere, so no more "where's the source folder?" archaeology.
-- **Managed dependencies**, so patching a vulnerable library became a one-line change plus a rebuild.
-- **Quality and security gates**: Sonar for code quality, and Nexus plus Whitehat static and dynamic scans for vulnerable code and libraries.
-- **Versioned artifacts in Artifactory**, which gave us a real **rollback** step for the first time.
+- **Managed dependencies.** Patching a vulnerable library became a one-line change and a rebuild.
+- **Repeatable builds** that didn't depend on whose laptop they ran on.
 
-Across **60+ applications**, this cut build and deploy times and sharply reduced post-deployment failures from missing components, bad config and duplicate code. It wasn't glamorous, but nothing else could happen until it was done.
+It wasn't glamorous, but nothing else could happen until it was done.
 
-## Phase 2: WebSphere to Open Liberty
+## Phase 2: One pipeline, with security inside it
+
+Next we built **one reusable Jenkins pipeline** that any app could plug into. This is where DevOps became DevSecOps. Security stopped being an audit at the end and became a set of stages every build had to pass.
+
+<figure><img src="posts/img/journey-to-cloud/pipeline.svg" alt="Pipeline from commit to production: Git checkout, Maven build and JUnit tests, then five gates: OWASP check, Nexus IQ, SonarQube, WhiteHat and image scan. Then a person approves with a change number, the artifact goes to Artifactory, and production can roll back to the last good version." loading="lazy"><figcaption>Each gate answers one question</figcaption></figure>
+
+The checks overlap a little, but they look at different things. **OWASP Dependency-Check** and **Nexus IQ** look at code other people wrote. **SonarQube** and **WhiteHat** look at ours. The image scan, added once we had containers, looks at everything underneath.
+
+After the checks, a person still approves the release and enters a change number. That number goes into Artifactory with the build, so for any version in production we could say what it was and which change it belonged to. It also gave us something we'd never had: a real **rollback**.
+
+<details>
+<summary>What the gates look like in a Jenkinsfile</summary>
+
+A shortened version. Server names and credentials live in Jenkins, not in the file.
+
+```groovy
+pipeline {
+  agent any
+  tools { maven 'maven3' }
+  stages {
+    stage('Build and test') {
+      steps { sh 'mvn clean verify' }
+    }
+    stage('OWASP check') {
+      steps {
+        dependencyCheck additionalArguments: '--scan ./', odcInstallation: 'DP'
+        dependencyCheckPublisher pattern: '**/dependency-check-report.xml'
+      }
+    }
+    stage('Nexus IQ') {
+      steps {
+        nexusPolicyEvaluation iqApplication: 'my-app', iqStage: 'build',
+          iqScanPatterns: [[scanPattern: '**/*.war']]
+      }
+    }
+    stage('SonarQube') {
+      steps {
+        withSonarQubeEnv('sonarqube') { sh 'mvn sonar:sonar' }
+        timeout(time: 10, unit: 'MINUTES') {
+          waitForQualityGate abortPipeline: true
+        }
+      }
+    }
+    stage('Approval') {
+      steps {
+        input message: 'Publish to Artifactory?',
+          parameters: [string(name: 'changeNo', description: 'Change number')]
+      }
+    }
+  }
+}
+```
+
+There's a runnable sample app with a fuller pipeline in my [DevSecOps repo](https://github.com/mohiadeen-ameer/DevSecOps).
+
+</details>
+
+> [!WARNING]
+> A scan that can't fail the build is a report, not a gate. Check what your pipeline does when a scanner finds something, or when the scanner itself is down. If the answer is "logs it and carries on", nobody will read that log.
+
+Across the 60+ applications, this cut build and deployment time and sharply reduced failures after a release.
+
+```quiz
+{
+  "q": "Your app's own code is spotless, but it ships with an old Log4j. Which checks are built to catch that?",
+  "options": ["SonarQube and WhiteHat static scans", "OWASP Dependency-Check and Nexus IQ", "JUnit tests"],
+  "answer": 1,
+  "why": "Dependency-Check and Nexus IQ compare your libraries with known vulnerabilities. Code scanners mostly look at the code you wrote yourself."
+}
+```
+
+## Phase 3: WebSphere to Open Liberty
 
 With Maven in place, we could finally leave traditional **WebSphere Application Server (WAS)**. There were three reasons:
 
-1. **Java 8 was the ceiling.** Even the latest WAS release supports only Java 8. **Liberty runs Java 17.**
-2. **WAS doesn't fit Kubernetes.** On Azure, traditional WAS runs on VMs only, not on AKS, so it blocked everything we wanted to do next.
-3. **Liberty is lighter and cloud-ready.** It starts in seconds, loads only the features you list, and doesn't need a Deployment Manager (NDM) server.
+1. **Java 8 was the ceiling.** WAS went no further. Liberty did.
+2. **WAS doesn't fit Kubernetes.** On Azure, traditional WAS runs on virtual machines, not on AKS, so it blocked everything we wanted to do next.
+3. **Liberty is lighter.** It starts in seconds, loads only the features you list, and doesn't need a separate Deployment Manager server.
 
-The migration itself is very repeatable once the app builds with Maven:
-
-```mermaid
-flowchart TB
-  subgraph PREP["Prepare"]
-    direction LR
-    A[1 · Mavenize & test on WAS] --> B[2 · Add liberty-maven-plugin] --> C[3 · Write server.xml]
-  end
-  subgraph RUN["Run & verify"]
-    direction LR
-    D[4 · mvn liberty:run] --> E[5 · Test end to end]
-  end
-  PREP --> RUN
-  classDef s fill:#4f46e5,stroke:#a5b4fc,color:#fff
-  classDef ok fill:#15803d,stroke:#86efac,color:#fff
-  class A,B,C,D s
-  class E ok
-```
+The steps are the same for every app: get it building with Maven, test it on the old server, add the Liberty plugin, write a `server.xml`, then run it and test again.
 
 <details>
 <summary>Step by step: the Maven plugin, server.xml and run commands</summary>
@@ -148,7 +146,7 @@ flowchart TB
 </properties>
 ```
 
-**2. Create `src/main/liberty/config/server.xml`.** Enable only the features the app uses. This version connects to SQL Server and reads credentials from environment variables instead of hard-coding them (more on that in Phase 5):
+**2. Create `src/main/liberty/config/server.xml`.** Enable only the features the app uses. This version connects to SQL Server and reads credentials from environment variables instead of hard-coding them (more on that in Phase 6):
 
 ```xml
 <server description="appName">
@@ -190,11 +188,26 @@ $ mvn liberty:stop
 </details>
 
 > [!TIP]
-> Mavenize first and test the app end to end on the *old* server before touching Liberty. Then if something breaks, you know whether the build or the runtime caused it. For more detail, see my [guide to migrating from WAS to Liberty](https://medium.com/@mohiadeen-ameer/guide-to-migrate-java-applications-from-was-to-liberty-129cfff9d31d).
+> Test the Maven build end to end on the *old* server before you touch Liberty. Then if something breaks, you know whether the build or the server caused it. There's more in my [guide to migrating from WAS to Liberty](https://medium.com/@mohiadeen-ameer/guide-to-migrate-java-applications-from-was-to-liberty-129cfff9d31d).
 
-## Phase 3: Docker enters the chat
+## Phase 4: Java 8 to 17, then 21
 
-With Liberty in place, we containerized everything. The same image now ran in dev, staging and production. (Fewer surprises. Not *zero*. Let's be honest.)
+Leaving WebSphere meant we could finally leave Java 8. We went to **17** first and then to **21**.
+
+The case for 21 came from one app that kept setting off CPU and memory alerts in Dynatrace. Before changing any code, I ran its integration tests on Java 8, 17 and 21 and watched each run in JConsole. **The code was the same every time. Only the Java version changed.**
+
+<div class="fig-pair">
+<figure><img src="posts/img/journey-to-cloud/java-heap.svg" alt="Heap in use at the end of the test run: Java 8 1.7 GB, Java 17 749 MB, Java 21 614 MB" loading="lazy"><figcaption>Less than half the heap after leaving Java 8</figcaption></figure>
+<figure><img src="posts/img/journey-to-cloud/java-cpu.svg" alt="Last CPU reading of the test run: Java 8 6.9 percent, Java 17 9.5 percent, Java 21 1.8 percent" loading="lazy"><figcaption>Java 17 read higher than 8, and 21 much lower</figcaption></figure>
+</div>
+
+The heap result was the convincing one. At the end of the run the app was using **1.7 GB on Java 8 and 614 MB on Java 21**, and the JVM had set aside 1.4 GB instead of 2.4 GB. The CPU numbers are single readings taken at the end of each run, so I wouldn't promise anyone the same drop. The number of threads hardly changed.
+
+It was a small experiment on one app, but it was enough to make the case, and the other projects picked up the upgrade after that. The JConsole screenshots are in the [case study repo](https://github.com/mohiadeen-ameer/Case-Study-Java21).
+
+## Phase 5: Docker enters the chat
+
+Next we put everything in containers. The same image now ran in dev, staging and production. (Fewer surprises. Not *zero*. Let's be honest.)
 
 ```dockerfile
 FROM open-liberty:kernel-slim-java17
@@ -205,17 +218,22 @@ RUN configure.sh
 
 What we had to get right:
 
-- **Base image choice**: full vs. `kernel-slim` Liberty, app by app.
+- **The base image**: full or `kernel-slim` Liberty, app by app. It also fixes the Java version, so a Java upgrade ships like any other change.
 - **Layer order**, to get the most out of the build cache.
-- **Image scanning** in the pipeline, so known CVEs never reached production.
-- **Developer buy-in**: Docker is an investment, not a tax.
+- **Image scanning** in the pipeline, so known vulnerabilities were caught before production.
+- **Developer buy-in.** Learning Docker is an investment, not a tax.
 
 > [!TIP]
 > Your first `docker build` will fail. So will your second. By the fifteenth you'll be a pro.
 
-## Phase 4: Kubernetes on AKS
+## Phase 6: Kubernetes on AKS
 
-Docker gives you containers. Kubernetes lets you run hundreds of them without losing your mind. We picked **AKS** for horizontal scaling, self-healing pods, declarative config, and the Helm ecosystem.
+Docker gives you containers. Kubernetes lets you run hundreds of them without losing your mind. We picked **AKS** for scaling, for pods that restart themselves, and for config we could keep in Git.
+
+<figure><img src="posts/img/journey-to-cloud/platform.svg" alt="One app on AKS: users reach a Service that spreads traffic over three Liberty pods. ConfigMaps and Secrets arrive as environment variables. The pipeline deploys with Helm. The app uses PostgreSQL for data and ADLS for files, and sends metrics and logs to Grafana." loading="lazy"><figcaption>A simplified view of one app on the cluster</figcaption></figure>
+
+<details>
+<summary>The Deployment manifest</summary>
 
 ```yaml
 apiVersion: apps/v1
@@ -247,239 +265,100 @@ spec:
           initialDelaySeconds: 30
 ```
 
-Three things in that manifest earned their place the hard way:
+</details>
+
+Three settings in that manifest earned their place:
 
 - **`resources`** stop one pod from eating a whole node (ask me how we learned that).
 - **Readiness and liveness probes** tell Kubernetes the difference between "ready" and "stuck contemplating a `ClassNotFoundException`".
-- **`maxSurge: 1, maxUnavailable: 0`** gives zero-downtime rollouts. No user should see a 503 because you pushed a config change.
+- **`maxSurge: 1, maxUnavailable: 0`** replaces pods one at a time, so users don't see an error because you changed a setting.
 
-We templated everything with **Helm**, so dev, staging and prod shared one chart instead of three copies of the YAML.
+**Helm** let dev, staging and production share one chart instead of three copies of the YAML.
 
-## Phase 5: Getting secrets out of the WAR file
+### Getting secrets out of the WAR file
 
-Before Kubernetes, database passwords, API keys and service URLs lived in property files and `server.xml` inside the app. Changing one meant rebuilding and redeploying.
-
-With **ConfigMaps** and **Secrets** injected as environment variables (the same `${env.DB_PASSWORD}` that Liberty reads above), config changes no longer needed a rebuild, and **RBAC** controlled who could read production credentials.
+Before Kubernetes, database passwords and service URLs lived in property files inside the app. Changing one meant a rebuild and a new deployment. With **ConfigMaps** and **Secrets** passed in as environment variables, a config change no longer needed a build, and access rules controlled who could read production credentials.
 
 > [!WARNING]
-> Base64 is **not** encryption. A security audit politely showed us that decoding our "encrypted" Kubernetes Secrets took exactly one terminal command. Back Secrets with a real secrets manager (Azure Key Vault, HashiCorp Vault or OpenBao) and turn on encryption at rest for etcd.
+> Base64 is **not** encryption. A security audit politely showed us that decoding our "encrypted" Kubernetes Secrets took exactly one terminal command. Back them with a real secrets manager, such as Azure Key Vault or HashiCorp Vault, and turn on encryption at rest for etcd.
 
-## Phase 6: MSSQL to PostgreSQL, saving real money
+## Phase 7: Moving the data
 
-SQL Server Standard with core-based licensing was costing us about **$800 a month**. PostgreSQL's license is permissive, like BSD/MIT: no per-core fees, no CALs, and no surprise true-ups.
+Apps are the easy part to move, because you can always deploy them again. Data needs more care.
 
-"Zero license cost" isn't zero cost. A managed PostgreSQL service still charges for compute, storage, backups and HA. The savings come from removing the licensing layer, and they were still large.
+### SQL Server to PostgreSQL
+
+SQL Server Standard was costing us about **$800 a month** in licensing. PostgreSQL has no license fee. You still pay for compute, storage and backups on a managed service, but the licensing layer goes away.
 
 | From (T-SQL) | To (PostgreSQL) |
 |---|---|
 | `SELECT TOP 10 …` | `… LIMIT 10` |
 | `ISNULL(a, b)` | `COALESCE(a, b)` |
 | `GETDATE()` | `now()` |
-| Stored procs in T-SQL | PL/pgSQL (mostly easy, sometimes painful) |
+| Stored procedures in T-SQL | PL/pgSQL (mostly easy, sometimes painful) |
 
-We moved the data with checksum validation, then ran `EXPLAIN ANALYZE` until our eyes glazed over, because PostgreSQL's query planner behaves differently from SQL Server's.
+We moved the data with checksum validation, then ran `EXPLAIN ANALYZE` until our eyes glazed over, because PostgreSQL plans queries differently from SQL Server.
 
-The savings were immediate. And then things got interesting.
+### NAS files to Azure Data Lake Storage
 
-## The plot twist: latency strikes back
+Databases get all the attention, but old apps keep a lot on file shares too. Ours sat on **NAS** storage, and we moved them to **Azure Data Lake Storage (ADLS)** with **AzCopy**, run from a Linux server that could see the share:
 
-Most of the apps were happy in AKS. One was not. It was built for **intranet** users: people on the corporate network, using it all day and talking to on-prem data. On-prem, it was fast and nobody complained.
-
-After the move to AKS, every request from those users had to cross from the corporate network into Azure and back. Users noticed. Pages that felt instant now lagged, and when you use an app dozens of times a day, small delays add up to a miserable experience.
-
-```mermaid
-flowchart TB
-  subgraph Before["Before: everything on-prem"]
-    direction LR
-    U1([Intranet users]) --> A1[App] --> D1[(Database)]
-  end
-  subgraph After["After: the app in AKS"]
-    direction LR
-    U2([Intranet users]) -- WAN hop --> A2[App on AKS] -- WAN hop --> D2[(On-prem data)]
-  end
-  Before ~~~ After
-  classDef ok fill:#15803d,stroke:#86efac,color:#fff
-  classDef cloud fill:#0f766e,stroke:#5eead4,color:#fff
-  classDef user fill:#4f46e5,stroke:#a5b4fc,color:#fff
-  classDef db fill:#334155,stroke:#94a3b8,color:#fff
-  class U1,U2 user
-  class A1 ok
-  class A2 cloud
-  class D1,D2 db
-  linkStyle 2,3 stroke:#f87171,stroke-width:3px,color:#f87171
+```terminal
+$ wget -O azcopy.tar.gz https://aka.ms/downloadazcopy-v10-linux
+$ tar xvf azcopy.tar.gz --strip-components=1
+$ ./azcopy copy "/mnt/nas/reports" "https://<account>.blob.core.windows.net/<container>?<SAS-token>" --recursive --put-md5
 ```
 
-Why a "small" network hop hurts legacy apps so much: they're **chatty**. One page can make dozens of sequential calls, and each one pays the round-trip cost again.
+> [!TIP]
+> Copy early, then run `azcopy sync` just before the switch. The first copy takes as long as it takes while the apps keep running. The second only moves what changed. And treat the SAS token like a password: short-lived, and never in a script you commit.
 
-```mermaid
-sequenceDiagram
-  participant U as User
-  participant A as App (cloud)
-  participant D as On-prem DB
-  U->>A: Open page
-  loop for each query on the page
-    A->>D: query
-    D-->>A: rows
-  end
-  A-->>U: Page (finally)
-  Note over A,D: 40 × 20 ms = 800 ms
-```
+The short version of these steps is in my [NasToAdls repo](https://github.com/mohiadeen-ameer/NasToAdls).
 
-We had modernized that app beautifully, and then got bottlenecked by physics. No code optimization makes light travel across a WAN faster.
-
-```quiz
-{
-  "q": "A legacy page makes 40 sequential DB calls. Moving the app to the cloud adds 20 ms to each round trip. Roughly how much slower does the page get?",
-  "options": ["About 20 ms", "About 200 ms", "About 800 ms"],
-  "answer": 2,
-  "why": "Each sequential call pays the extra round trip again: 40 × 20 ms ≈ 800 ms. That's why chatty apps suffer most when the network moves under them."
-}
-```
-
-<figure><img src="posts/img/journey-to-cloud/chatty.svg" alt="Bar chart: with 20 ms added per database round trip, 1 call adds 20 ms, 10 calls add 200 ms and 40 calls add 800 ms" loading="lazy"><figcaption>The same 20 ms, paid once per call</figcaption></figure>
-
-## The pivot: one app to on-prem OpenShift
-
-Instead of fighting physics, we moved **just that app** to **Red Hat OpenShift on internal infrastructure**. Everything else stayed in AKS:
-
-- **No more WAN hop.** The app went back to where its users and data were.
-- **Kubernetes all the way down**, so its manifests, Helm charts and pipeline moved over with few changes. It was a lift-and-shift, not a rewrite.
-- **OperatorHub** made certificate lifecycle easy: install the cert-manager operator, configure the Venafi issuer, and certificates renewed themselves.
-- **Enterprise support** gave leadership the confidence to approve the pivot.
-
-> [!NOTE]
-> This is more common than it sounds. "Cloud repatriation" and hybrid platforms are a real trend now. Teams are learning that *Kubernetes* is the portable layer, not any particular cloud. Because we'd invested in Kubernetes rather than in AKS-specific services, moving that one app took weeks instead of a rewrite, and the rest of the estate didn't have to change at all.
-
-**Not every app belongs in the same place. The plan is a starting point, not a contract.**
-
-## The unglamorous parts: CI/CD, observability, security
-
-Most migration posts show the shiny cluster and skip the plumbing that keeps it running. Here's ours.
-
-### CI/CD for containers
-
-The Jenkins pipeline from Phase 1 grew container stages:
-
-```mermaid
-flowchart TB
-  subgraph CI["Every pull request"]
-    direction LR
-    P[Push / PR] --> B[Maven build] --> T[Unit tests] --> I[Docker build] --> S[Image scan]
-  end
-  subgraph CD["Deploy & promote"]
-    direction LR
-    R[(Registry)] --> H[Helm → dev] --> IT[Integration tests] --> G{Approval} -->|yes| PR[Prod]
-  end
-  CI --> CD
-  classDef step fill:#4f46e5,stroke:#a5b4fc,color:#fff
-  classDef sec fill:#b45309,stroke:#fcd34d,color:#fff
-  classDef store fill:#334155,stroke:#94a3b8,color:#fff
-  classDef prod fill:#15803d,stroke:#86efac,color:#fff
-  class P,B,T,I,H,IT step
-  class S sec
-  class R store
-  class G,PR prod
-```
-
-Every PR deployed to its own dev namespace. Promotion to staging and prod went through manual approval gates, because nobody wants to auto-deploy a broken WAR on a Friday afternoon.
+## The unglamorous parts: watching it and locking it down
 
 ### Observability
 
-```mermaid
-flowchart LR
-  L[Liberty pods]
-  L -- MicroProfile Metrics --> PM[Prometheus]
-  L -- stdout logs --> PT[Promtail] --> LK[Loki]
-  PM --> GF[Grafana]
-  LK --> GF
-  PM --> AM[Alertmanager] --> OC[On-call / team channel]
-  classDef app fill:#4f46e5,stroke:#a5b4fc,color:#fff
-  classDef metrics fill:#b45309,stroke:#fcd34d,color:#fff
-  classDef logs fill:#0f766e,stroke:#5eead4,color:#fff
-  classDef view fill:#15803d,stroke:#86efac,color:#fff
-  class L app
-  class PM,AM metrics
-  class PT,LK logs
-  class GF,OC view
-```
+- **Metrics:** Prometheus collected them from Liberty and Grafana showed them: heap, error rates, and how slow the slowest requests were.
+- **Logs:** Promtail sent them to Loki. No more `kubectl logs` across 30 pods to find one stack trace.
+- **Alerts:** if it wakes someone at 3 AM, it had better be worth waking up for.
 
-- **Metrics**: JVM heap, p50/p95/p99 latency, error rates and pod resources.
-- **Logs**: Loki indexes labels instead of full text, so it stays cheap. No more `kubectl logs` across 30 pods to find one stack trace.
-- **Alerts**: if it pages someone at 3 AM, it had better be worth waking up for.
+### Security in the cluster
 
-### Security hardening
+The pipeline checks what goes in. These controls limit what it can do once it's running:
 
-- **RBAC**: developers could read prod, and only the pipeline could write.
-- **Network policies**: deny-by-default between pods. This caught several "wait, why is Service A calling Service C?" moments.
-- **Pod Security Standards**: no root, no privilege escalation, read-only root filesystems where possible.
-- **Image provenance**: only scanned images from our private registry. No `random-image:latest` from Docker Hub in prod.
+- **Access:** developers could read production, and only the pipeline could change it.
+- **Network policies:** pods couldn't talk to each other unless we allowed it. This caught several "wait, why is Service A calling Service C?" moments.
+- **Pod security:** no root, no privilege escalation, read-only file systems where possible.
+- **Images:** only scanned images from our own registry. No `random-image:latest` from Docker Hub in production.
 
 ## If I did it again today
 
-The fundamentals haven't changed, but the tooling has. Here's what I'd do differently today:
-
-```mermaid
-flowchart TB
-  subgraph SRC["Source of truth"]
-    direction LR
-    G[(Git: desired state)]
-    V[(Vault / Key Vault)]
-  end
-  subgraph SYNC["Sync"]
-    direction LR
-    AR[Argo CD / Flux]
-    ES[External Secrets Operator]
-  end
-  subgraph RUN["Run anywhere"]
-    direction LR
-    C1[On-prem cluster]
-    C2[Cloud cluster]
-  end
-  subgraph SEE["See everything"]
-    direction LR
-    OT[OpenTelemetry Collector] --> OB[Metrics · Logs · Traces]
-  end
-  G --> AR
-  V --> ES
-  AR --> C1 & C2
-  ES --> C1 & C2
-  C1 & C2 --> OT
-  classDef src fill:#334155,stroke:#94a3b8,color:#fff
-  classDef sync fill:#4f46e5,stroke:#a5b4fc,color:#fff
-  classDef run fill:#0f766e,stroke:#5eead4,color:#fff
-  classDef see fill:#15803d,stroke:#86efac,color:#fff
-  class G,V src
-  class AR,ES sync
-  class C1,C2 run
-  class OT,OB see
-```
-
-1. **Run a POC with real network paths before choosing a platform.** This one change would have caught our latency issue in weeks instead of months.
-2. **GitOps from day one** with Argo CD or Flux. Git becomes the source of truth, and adding a second cluster (on-prem *and* cloud) is just another target.
-3. **OpenTelemetry instead of per-tool agents.** Instrument once and send metrics, logs and traces to any backend. It's now the default way to do this.
-4. **External Secrets Operator** to sync from Vault or Key Vault, so a base64 Secret is never the source of truth.
-5. **Supply-chain security as standard**: generate an SBOM, sign images with Sigstore/cosign, and only admit signed images. It's the modern version of our Nexus and Whitehat gates.
-6. **Use AI coding assistants for the boring parts** of a migration, like translating T-SQL, converting WAS config to `server.xml` and writing the first draft of Helm charts. Review everything, and let tests (not vibes) decide.
-7. **FinOps from day one**: tag every workload and watch egress. Licensing savings can quietly turn into network bills.
+1. **Prove it with one app first.** Take it all the way, with real users and real data, before choosing the platform for the rest.
+2. **GitOps from day one**, with Argo CD or Flux. Git says what should be running, and the cluster follows.
+3. **Sign what you build.** Generate a software bill of materials, sign the image with Sigstore, and let the cluster refuse anything unsigned.
+4. **External Secrets Operator**, so Key Vault is the source of truth and nobody handles base64 by hand.
+5. **OpenTelemetry** for metrics, logs and traces, instead of one agent per tool.
+6. **Go straight to the newest long-term Java release** the app server supports, rather than stopping at 17 on the way.
 
 ## Lessons learned
 
-- **Fix the build before the platform.** Maven and a real pipeline made every later step possible, including patching Log4j-style issues in hours instead of weeks.
-- **Do POCs early.** End-to-end, with real users and real network paths.
-- **Cost optimization ≠ performance optimization.** Users don't care about license savings if the app feels slow.
-- **One size doesn't fit all.** Cloud was right for almost every app. For the one chatty, intranet-heavy app, on-prem OpenShift was right. Don't let a "everything goes to the cloud" rule force a bad fit.
-- **Observability on day one**, not after the first outage.
-- **Security is a constant, not a phase.** Scanning in CI, RBAC, network policies and real secrets management, from the start.
+- **Fix the build before the platform.** Maven and a pipeline made every later step possible.
+- **Put security in the pipeline.** A finding on the day you write the code is a small fix. The same finding in a yearly audit is a project.
+- **Measure before you argue.** A few JConsole runs did more for the Java 21 upgrade than any slide could.
+- **Don't forget the files.** Plan for file shares as early as you plan for the database.
+- **Watch it from day one**, not after the first outage.
 
 <details>
 <summary>The whole journey on one screen (TL;DR)</summary>
 
-Legacy WAR files → Maven and a reusable Jenkins pipeline (Sonar, Nexus, Whitehat, Artifactory, rollback) → WebSphere to Open Liberty (Java 17) → Docker → AKS with Helm → ConfigMaps, Secrets and Vault → MSSQL to PostgreSQL (saves about $800 a month) → Prometheus, Loki and Grafana → latency for one intranet-heavy app → **that app moves to on-prem OpenShift, the rest stay in AKS** → RBAC, network policies and image scanning → production-ready, fast and cheaper.
+Legacy WAR files → Maven and Git → one Jenkins pipeline with OWASP, Nexus IQ, SonarQube, WhiteHat and image scans, approval and rollback → WebSphere to Open Liberty → Java 8 to 17 to 21 → Docker → AKS with Helm, ConfigMaps and Secrets → SQL Server to PostgreSQL (about $800 a month saved) → NAS files to ADLS with AzCopy → Prometheus, Loki and Grafana → access rules, network policies and pod security.
 
 </details>
 
 ---
 
-Cloud migration isn't a straight line. It's a GPS that keeps saying "recalculating" every time you think you've figured it out. Every detour taught us something, and the destination of modern, containerized, observable apps was worth the trip.
+Most of this journey happened before anything reached the cloud. By the time we got to Kubernetes, the apps built cleanly, tested themselves and ran on a server that fit in a container. That's what made the last step possible.
 
-*Have you had to keep a workload on-prem, or fought a latency problem like this? I'd love to hear about it. Find me on [LinkedIn](https://www.linkedin.com/in/mohiadeen-ameer/).*
+The notes behind this post are on GitHub: [Legacy Application Modernization](https://github.com/mohiadeen-ameer/Legacy-Application-Modernization), [Liberty migration steps](https://github.com/mohiadeen-ameer/LibertyMigrationSteps) and [DevSecOps](https://github.com/mohiadeen-ameer/DevSecOps).
+
+*Are you moving old Java apps to the cloud? I'd love to hear which part is hurting. Find me on [LinkedIn](https://www.linkedin.com/in/mohiadeen-ameer/).*

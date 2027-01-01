@@ -141,6 +141,18 @@ def panel_before_after(rows, label):
     return draw
 
 
+def panel_staircase(n, big, label):
+    """n short steps, each starting where the last one ended: sequential waits adding up."""
+    def draw(x, y, w, h):
+        sw = (w - 40) / n; out = []
+        for i in range(n):
+            out.append(f'<rect x="{x + 20 + i * sw:.1f}" y="{y + 84 + i * 15:.0f}" width="{sw - 4:.1f}" height="10" rx="4" fill="url(#acch)" opacity="{.45 + .55 * i / (n - 1):.2f}"/>')
+        out.append(f'<text x="{x + 20:.0f}" y="{y + 274:.0f}" font-size="46" font-weight="750" letter-spacing="-1" fill="#f2f3fb">{escape(big)}</text>'
+                   f'<text x="{x + 20:.0f}" y="{y + 318:.0f}" font-size="13" fill="#8a8fa8" letter-spacing="1.5">{escape(label)}</text>')
+        return "".join(out)
+    return draw
+
+
 def cover(spec, out):
     W, H = 1200, 400
     a1, a2 = spec["accent"]
@@ -244,6 +256,10 @@ def thumb(spec, out):
         body.append(_logo(s, c, 76, 26, 88, 21))
         body.append(f'<path d="M24 196 H38 L50 142 L62 196 H70 L82 152 L94 196 H102 L112 168 L122 196 H206" fill="none" stroke="url(#acch)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>'
                     f'<circle cx="208" cy="196" r="9" fill="{a2}"/>')
+    elif kind == "return":            # one logo above a path that goes out and comes back
+        s, c = t["logos"][0]
+        body.append(_logo(s, c, 76, 26, 88, 21))
+        body.append(f'<path d="M44 148 H166 a24 24 0 0 1 0 48 H62 m18 -17 l-18 17 18 17" fill="none" stroke="url(#acch)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>')
     else:
         raise SystemExit("unknown thumb kind " + kind)
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {S} {S}">{_defs(a1, a2, spec["bg"])}'
@@ -350,9 +366,9 @@ POSTS = {
         "charts": {},
     },
     "journey-to-cloud": {
-        "title": "Journey to Cloud", "subtitle": "60+ legacy Java apps, WebSphere to Kubernetes",
+        "title": "Journey to Cloud", "subtitle": "60+ Java apps, on-prem to Azure",
         "accent": (T, B), "bg": ("#062424", "#0b1533"),
-        "logos": [("jenkins", "#ffffff"), ("docker", "#2496ED"), ("kubernetes", "#326CE5"), ("redhatopenshift", "#EE0000")],
+        "logos": [("jenkins", "#ffffff"), ("docker", "#2496ED"), ("kubernetes", "#326CE5")],
         "panel": panel_stat("60+", "legacy Java apps modernized", "~$800 / MONTH SAVED ON DB LICENSING"),
         "sketch": {
             "shapes": [
@@ -361,24 +377,41 @@ POSTS = {
                 {"type": "rect", "x": 808, "y": 62, "w": 150, "h": 78, "fill": "#0f766e", "stroke": "#5eead4"},
                 {"type": "arrow", "points": [[966, 101], [1022, 101]]},
                 {"type": "rect", "x": 1030, "y": 62, "w": 120, "h": 78, "fill": "#15803d", "stroke": "#86efac"},
-                {"type": "cylinder", "x": 660, "y": 240, "w": 120, "h": 96, "fill": "#334155", "stroke": "#94a3b8"},
-                {"type": "arrow", "points": [[788, 288], [842, 288]]},
-                {"type": "cylinder", "x": 850, "y": 240, "w": 140, "h": 96, "fill": "#334155", "stroke": "#94a3b8"},
-                {"type": "arrow", "points": [[1090, 148], [1085, 200], [1090, 244]], "dash": [8, 8], "stroke": "#fca5a5"},
-                {"type": "rect", "x": 1010, "y": 252, "w": 160, "h": 72, "fill": "#b45309", "stroke": "#fcd34d"},
+                {"type": "cylinder", "x": 560, "y": 240, "w": 110, "h": 96, "fill": "#334155", "stroke": "#94a3b8"},
+                {"type": "arrow", "points": [[678, 288], [716, 288]]},
+                {"type": "cylinder", "x": 724, "y": 240, "w": 130, "h": 96, "fill": "#334155", "stroke": "#94a3b8"},
+                {"type": "cylinder", "x": 900, "y": 240, "w": 96, "h": 96, "fill": "#334155", "stroke": "#94a3b8"},
+                {"type": "arrow", "points": [[1004, 288], [1046, 288]]},
+                {"type": "cylinder", "x": 1054, "y": 240, "w": 96, "h": 96, "fill": "#334155", "stroke": "#94a3b8"},
             ],
             "labels": [
                 (645, 95, "WebSphere\n→ Liberty", 22, "#fff"),
                 (883, 95, "Docker +\nJenkins", 22, "#fff"),
                 (1090, 108, "AKS", 26, "#fff"),
-                (720, 300, "MSSQL", 22, "#fff"),
-                (920, 300, "PostgreSQL", 22, "#fff"),
-                (815, 274, "migrate", 16, "#cbd5e1"),
-                (1090, 282, "on-prem\nOpenShift", 20, "#fff"),
-                (1150, 206, "1 app", 16, "#fca5a5"),
+                (615, 300, "MSSQL", 22, "#fff"),
+                (789, 300, "PostgreSQL", 20, "#fff"),
+                (948, 300, "NAS", 22, "#fff"),
+                (1102, 300, "ADLS", 22, "#fff"),
+                (707, 216, "database", 18, "#cbd5e1"),
+                (1025, 216, "files", 18, "#cbd5e1"),
             ],
         },
         "thumb": {"kind": "path", "logos": [("docker", "#2496ED"), ("kubernetes", "#326CE5")], "caption": "60+ apps"},
+        "charts": {
+            "java-heap": {"title": "Heap in use", "sub": "JConsole, end of the test run",
+                          "rows": [("Java 8", 1700, "1.7 GB", A), ("Java 17", 749, "749 MB", T), ("Java 21", 614, "614 MB", T)],
+                          "note": "One app, same code, same integration tests.", "width": 600, "scale": 1.15, "label_width": 110},
+            "java-cpu": {"title": "CPU", "sub": "JConsole, last reading of the test run",
+                         "rows": [("Java 8", 6.9, "6.9%", A), ("Java 17", 9.5, "9.5%", A), ("Java 21", 1.8, "1.8%", T)],
+                         "note": "A single reading per run, so treat it as a hint.", "width": 600, "scale": 1.15, "label_width": 110},
+        },
+    },
+    "one-app-back-on-prem": {
+        "title": "Back On-Prem", "subtitle": "Why one app left the cloud, and the rest stayed",
+        "accent": ("#ff6b6b", "#a78bfa"), "bg": ("#2a0d16", "#170f33"),
+        "logos": [("kubernetes", "#326CE5"), ("redhatopenshift", "#EE0000")],
+        "panel": panel_staircase(10, "40 × 20 ms", "= 800 MS PER PAGE · ILLUSTRATIVE"),
+        "thumb": {"kind": "return", "logos": [("redhatopenshift", "#EE0000")]},
         "charts": {
             "chatty": {"title": "Why chatty apps hurt in the cloud", "sub": "Extra time per page when each database round trip gets 20 ms slower",
                        "rows": [("1 call", 20, "+20 ms", T), ("10 calls", 200, "+200 ms", A), ("40 calls", 800, "+800 ms", R)],

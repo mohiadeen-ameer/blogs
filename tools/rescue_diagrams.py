@@ -37,13 +37,13 @@ def node(x, y, w, h, title, sub="", stroke=LINE):
     return rect(x, y, w, h, stroke=stroke) + text(cx, y + h / 2 - 4, title, 17, INK, 600, "middle") + text(cx, y + h / 2 + 18, sub, 15, SUB, 400, "middle")
 
 
-def save(name, h, title, body):
+def save(name, h, title, body, out=OUT):
     marks = "".join(f'<marker id="{i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="{c}"/></marker>'
                     for i, c in (("g", SUB), ("r", RED), ("k", GREEN)))
     hatch = f'<pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="{RED}" fill-opacity=".18"/><path d="M0 0V8" stroke="{RED}" stroke-width="3"/></pattern>'
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {h}" font-family="{FONT}"><defs>{marks}{hatch}</defs>'
            f'<rect width="{W}" height="{h}" fill="#12142a"/>{text(30, 44, title, 22, INK, 700)}{"".join(body)}</svg>')
-    open(os.path.join(OUT, name + ".svg"), "w").write(svg)
+    open(os.path.join(out, name + ".svg"), "w").write(svg)
 
 
 def waves():
