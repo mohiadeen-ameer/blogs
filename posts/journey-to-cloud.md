@@ -17,7 +17,7 @@ Moving to the cloud sounds like one job. It was really seven, and the cloud part
 
 Many of our critical applications were more than a decade old. They had to be available around the clock, and they had **no build tool, no CI/CD, no automated tests and no code scanning**. Deployments failed because a component, a config file or sometimes the source code itself was missing.
 
-Then came the big library scares: Equifax, then Log4j 1.x. Upgrading one dependency across dozens of apps with no build system was slow and painful. That pain is what started the whole journey.
+Then came the big security scares: the Equifax breach, then Log4j 1.x. Upgrading one dependency across dozens of apps with no build system was slow and painful. That pain is what started the whole journey.
 
 ## Phase 1: A build we could trust
 
@@ -106,7 +106,7 @@ Across the 60+ applications, this cut build and deployment time and sharply redu
 
 With Maven in place, we could finally leave traditional **WebSphere Application Server (WAS)**. There were three reasons:
 
-1. **Java 8 was the ceiling.** WAS went no further. Liberty did.
+1. **Java 8 was the ceiling.** At the time, traditional WAS went no further. Liberty did.
 2. **WAS doesn't fit Kubernetes.** On Azure, traditional WAS runs on virtual machines, not on AKS, so it blocked everything we wanted to do next.
 3. **Liberty is lighter.** It starts in seconds, loads only the features you list, and doesn't need a separate Deployment Manager server.
 
@@ -210,6 +210,7 @@ Next we put everything in containers. The same image now ran in dev, staging and
 ```dockerfile
 FROM open-liberty:kernel-slim-java17
 COPY --chown=1001:0 server.xml /config/
+RUN features.sh
 COPY --chown=1001:0 target/*.war /config/apps/
 RUN configure.sh
 ```
@@ -217,7 +218,7 @@ RUN configure.sh
 What we had to get right:
 
 - **The base image**: full or `kernel-slim` Liberty, app by app. It also fixes the Java version, so a Java upgrade ships like any other change.
-- **Layer order**, to get the most out of the build cache.
+- **Layer order**, to get the most out of the build cache. `features.sh` installs the Liberty features, so it runs before the WAR is copied and isn't repeated for every code change.
 - **Image scanning** in the pipeline, so known vulnerabilities were caught before production.
 - **Developer buy-in.** Learning Docker is an investment, not a tax.
 
@@ -231,7 +232,7 @@ Docker gives you containers. Kubernetes lets you run hundreds of them without lo
 <figure><img src="posts/img/journey-to-cloud/platform.svg" alt="One app on AKS: users reach a Service that spreads traffic over three Liberty pods. ConfigMaps and Secrets arrive as environment variables. The pipeline deploys with Helm. The app uses PostgreSQL for data and ADLS for files, and sends metrics and logs to Grafana." loading="lazy"><figcaption>A simplified view of one app on the cluster</figcaption></figure>
 
 <details>
-<summary>The Deployment manifest</summary>
+<summary>The Deployment manifest (example values)</summary>
 
 ```yaml
 apiVersion: apps/v1
@@ -267,7 +268,7 @@ spec:
 
 Three settings in that manifest earned their place:
 
-- **`resources`** stop one pod from eating a whole node (ask me how we learned that).
+- **`resources`** limits stop one pod from eating a whole node (ask me how we learned that).
 - **Readiness and liveness probes** tell Kubernetes the difference between "ready" and "stuck contemplating a `ClassNotFoundException`".
 - **`maxSurge: 1, maxUnavailable: 0`** replaces pods one at a time, so users don't see an error because you changed a setting.
 
@@ -286,7 +287,10 @@ Apps are the easy part to move, because you can always deploy them again. Data n
 
 ### SQL Server to PostgreSQL
 
-SQL Server Standard was costing us about **$800 a month** in licensing. PostgreSQL has no license fee. You still pay for compute, storage and backups on a managed service, but the licensing layer goes away.
+At the time, SQL Server Standard was costing us about **$800 a month** in licensing. PostgreSQL has no license fee. You still pay for compute, storage and backups on a managed service, but the licensing layer goes away.
+
+> [!NOTE]
+> Your number will depend on how many cores you license. As of January 2027, the US list price for SQL Server 2025 Standard is **$73 per core per month** on pay-as-you-go, with a four-core minimum, so it starts at about $292 a month. Buying it outright is $3,945 for every two cores. Check Microsoft's current price list before you build a business case on it.
 
 | From (T-SQL) | To (PostgreSQL) |
 |---|---|
@@ -333,7 +337,7 @@ The pipeline checks what goes in. These controls limit what it can do once it's 
 2. **GitOps from day one**, with Argo CD or Flux. Git says what should be running, and the cluster follows.
 3. **Sign what you build.** Generate a software bill of materials, sign the image with Sigstore, and let the cluster refuse anything unsigned.
 4. **External Secrets Operator**, so Key Vault is the source of truth and nobody handles base64 by hand.
-5. **OpenTelemetry** for metrics, logs and traces, instead of one agent per tool.
+5. **OpenTelemetry** for metrics, logs and traces, instead of one agent per tool. Promtail reached end of life in March 2026, so for logs I'd use Grafana Alloy now.
 6. **Go straight to the newest long-term Java release** the app server supports, rather than stopping at 17 on the way.
 
 ## Lessons learned
