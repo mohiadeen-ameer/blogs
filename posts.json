@@ -1,5 +1,23 @@
 [
   {
+    "slug": "rescuing-a-10-year-old-java-app",
+    "title": "Rescue Before Rewrite: Taking a 10-Year-Old Java App from 23 Incidents a Month to Zero",
+    "date": "2027-01-01",
+    "description": "An old Java app went down with as few as 5 users and its batch job ran for 7 hours. How we fixed it in three waves on the same servers: connection leaks and timeouts first, then the data center, the schedule and a 2.4-million-row table, then Kafka and virtual threads.",
+    "tags": [
+      "java",
+      "performance",
+      "postgresql",
+      "timescaledb",
+      "kafka",
+      "modernization"
+    ],
+    "readTime": "12 min",
+    "difficulty": "intermediate",
+    "cover": "posts/img/rescuing-a-10-year-old-java-app/cover.svg",
+    "thumb": "posts/img/rescuing-a-10-year-old-java-app/thumb.svg"
+  },
+  {
     "slug": "rds-to-cloudnativepg-playbook",
     "title": "RDS to CloudNativePG: A Migration Playbook for Planning the Worst Case",
     "date": "2026-12-30",

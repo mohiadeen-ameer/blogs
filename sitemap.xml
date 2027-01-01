@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://mohiadeen-ameer.com/blogs/</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://mohiadeen-ameer.com/blogs/about.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://mohiadeen-ameer.com/blogs/</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://mohiadeen-ameer.com/blogs/about.html</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://mohiadeen-ameer.com/blogs/post.html?p=rescuing-a-10-year-old-java-app</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://mohiadeen-ameer.com/blogs/post.html?p=rds-to-cloudnativepg-playbook</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://mohiadeen-ameer.com/blogs/post.html?p=inside-a-kafka-benchmark</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://mohiadeen-ameer.com/blogs/post.html?p=kafka-performance-playbook</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://mohiadeen-ameer.com/blogs/post.html?p=connection-pool-sizing</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://mohiadeen-ameer.com/blogs/post.html?p=playwright-container</loc><lastmod>2026-12-25</lastmod></url>
-  <url><loc>https://mohiadeen-ameer.com/blogs/post.html?p=journey-to-cloud</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://mohiadeen-ameer.com/blogs/post.html?p=playwright-container</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://mohiadeen-ameer.com/blogs/post.html?p=journey-to-cloud</loc><lastmod>2026-12-30</lastmod></url>
 </urlset>

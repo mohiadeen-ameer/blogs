@@ -122,6 +122,25 @@ def panel_stat(big, small, label):
     return draw
 
 
+def panel_before_after(rows, label):
+    """Before → after pairs: rows of (what, before, after)."""
+    def draw(x, y, w, h):
+        rh = 88; top = y + (h - len(rows) * rh) / 2 - 14; mid = x + w * .47
+        out = []
+        for i, (what, b, a) in enumerate(rows):
+            yy = top + i * rh
+            if i:
+                out.append(f'<path d="M{x + 20:.0f} {yy:.0f}H{x + w - 20:.0f}" stroke="#fff" stroke-opacity=".10"/>')
+            out.append(f'<text x="{x + 20:.0f}" y="{yy + 28:.0f}" font-size="14" fill="#8a8fa8" font-family="{MONO}">{escape(what)}</text>'
+                       f'<text x="{x + 20:.0f}" y="{yy + 66:.0f}" font-size="30" font-weight="700" fill="{spec_red}">{escape(b)}</text>'
+                       f'<path d="M{mid - 22:.0f} {yy + 56:.0f}h34m-8 -7l8 7l-8 7" fill="none" stroke="#8a8fa8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'
+                       f'<text x="{mid + 36:.0f}" y="{yy + 66:.0f}" font-size="30" font-weight="700" fill="{spec_green}">{escape(a)}</text>')
+        out.append(f'<text x="{x + 20:.0f}" y="{top + len(rows) * rh + 32:.0f}" font-size="13" fill="#8a8fa8" letter-spacing="1.5">{escape(label)}</text>')
+        return "".join(out)
+    spec_red, spec_green = "#fb8a8a", "#4ade9f"
+    return draw
+
+
 def cover(spec, out):
     W, H = 1200, 400
     a1, a2 = spec["accent"]
@@ -220,6 +239,11 @@ def thumb(spec, out):
         body.append(f'<path d="M108 120 h24 m-8 -8 l8 8 -8 8" fill="none" stroke="{a2}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>')
         if t.get("caption"):
             body.append(f'<text x="120" y="200" text-anchor="middle" font-size="22" font-weight="800" fill="url(#acch)" font-family="{FONT}">{escape(t["caption"])}</text>')
+    elif kind == "calm":              # one logo above an incident line that spikes, then goes flat
+        s, c = t["logos"][0]
+        body.append(_logo(s, c, 76, 26, 88, 21))
+        body.append(f'<path d="M24 196 H38 L50 142 L62 196 H70 L82 152 L94 196 H102 L112 168 L122 196 H206" fill="none" stroke="url(#acch)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>'
+                    f'<circle cx="208" cy="196" r="9" fill="{a2}"/>')
     else:
         raise SystemExit("unknown thumb kind " + kind)
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {S} {S}">{_defs(a1, a2, spec["bg"])}'
@@ -259,6 +283,18 @@ def hbar_chart(c, out):
 V, T, A, G, B, R = "#8b85ff", "#2dd4bf", "#f59e0b", "#4ade80", "#60a5fa", "#f87171"
 
 POSTS = {
+    "rescuing-a-10-year-old-java-app": {
+        "title": "Rescue Before Rewrite", "subtitle": "A 10-year-old Java app, fixed on the same servers",
+        "accent": ("#fb7185", "#34d399"), "bg": ("#2b0f18", "#06231c"),
+        "logos": [("openjdk", "#ffffff"), ("postgresql", "#ffffff"), ("timescale", "#FDB515"), ("apachekafka", "#ffffff")],
+        "panel": panel_before_after([("incidents / month", "23+", "0"), ("batch job", "7 hours", "< 15 min"), ("concurrent users", "5–30", "500+")], "SAME SERVER SIZE, BEFORE AND AFTER"),
+        "thumb": {"kind": "calm", "logos": [("openjdk", "#ffffff")]},
+        "charts": {
+            "wan": {"title": "The same 50,000 calls, near and far", "sub": "Time spent only waiting on the network, one call after another",
+                    "rows": [("WAN, 100 ms", 5000, "~1.4 hours", "#fb7185"), ("LAN, 1 ms", 50, "50 seconds", "#34d399")],
+                    "note": "Calculated: calls × round trip. WAN round trips were 80–120 ms; 100 ms is used here."},
+        },
+    },
     "inside-a-kafka-benchmark": {
         "title": "Inside a Kafka Benchmark", "subtitle": "Throughput, latency and durability",
         "accent": (V, T), "bg": ("#14123a", "#0a1a22"),
