@@ -86,8 +86,6 @@ pipeline {
 }
 ```
 
-There's a runnable sample app with a fuller pipeline in my [DevSecOps repo](https://github.com/mohiadeen-ameer/DevSecOps).
-
 </details>
 
 > [!WARNING]
@@ -203,7 +201,7 @@ The case for 21 came from one app that kept setting off CPU and memory alerts in
 
 The heap result was the convincing one. At the end of the run the app was using **1.7 GB on Java 8 and 614 MB on Java 21**, and the JVM had set aside 1.4 GB instead of 2.4 GB. The CPU numbers are single readings taken at the end of each run, so I wouldn't promise anyone the same drop. The number of threads hardly changed.
 
-It was a small experiment on one app, but it was enough to make the case, and the other projects picked up the upgrade after that. The JConsole screenshots are in the [case study repo](https://github.com/mohiadeen-ameer/Case-Study-Java21).
+It was a small experiment on one app, but it was enough to make the case, and the other projects picked up the upgrade after that.
 
 ## Phase 5: Docker enters the chat
 
@@ -312,8 +310,6 @@ $ ./azcopy copy "/mnt/nas/reports" "https://<account>.blob.core.windows.net/<con
 > [!TIP]
 > Copy early, then run `azcopy sync` just before the switch. The first copy takes as long as it takes while the apps keep running. The second only moves what changed. And treat the SAS token like a password: short-lived, and never in a script you commit.
 
-The short version of these steps is in my [NasToAdls repo](https://github.com/mohiadeen-ameer/NasToAdls).
-
 ## The unglamorous parts: watching it and locking it down
 
 ### Observability
@@ -358,7 +354,5 @@ Legacy WAR files → Maven and Git → one Jenkins pipeline with OWASP, Nexus IQ
 ---
 
 Most of this journey happened before anything reached the cloud. By the time we got to Kubernetes, the apps built cleanly, tested themselves and ran on a server that fit in a container. That's what made the last step possible.
-
-The notes behind this post are on GitHub: [Legacy Application Modernization](https://github.com/mohiadeen-ameer/Legacy-Application-Modernization), [Liberty migration steps](https://github.com/mohiadeen-ameer/LibertyMigrationSteps) and [DevSecOps](https://github.com/mohiadeen-ameer/DevSecOps).
 
 *Are you moving old Java apps to the cloud? I'd love to hear which part is hurting. Find me on [LinkedIn](https://www.linkedin.com/in/mohiadeen-ameer/).*

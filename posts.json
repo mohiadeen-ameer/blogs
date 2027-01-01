@@ -109,7 +109,7 @@
   {
     "slug": "one-app-back-on-prem",
     "title": "Back On-Prem: Why One App Left the Cloud",
-    "date": "2024-06-15",
+    "date": "2024-07-17",
     "description": "Almost every app we moved to AKS stayed there. One intranet app got slow, and no code change could fix the distance. Why it happened, how we moved it to OpenShift with few changes, and the questions that would have caught it early.",
     "tags": [
       "openshift",

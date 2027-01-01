@@ -286,6 +286,4 @@ A 10-year-old Java app was going down 23+ times a month with 5–30 users. **Day
 
 Old applications get a bad name, and some of them earn it. This one mostly needed someone to close its connections, move it closer to its data and stop asking it to read four years of history for a three-month report.
 
-The full technical notes are on [GitHub](https://github.com/mohiadeen-ameer/Performance-Improvement-10years-Old-App).
-
 *Have you rescued an old system without rewriting it? I'd like to hear what the first fix was. Find me on [LinkedIn](https://www.linkedin.com/in/mohiadeen-ameer/).*
